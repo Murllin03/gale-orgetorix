@@ -22,8 +22,14 @@ param(
     [switch]$LocalOnly
 )
 
-$ErrorActionPreference = 'Stop'
+# 'Continue', not 'Stop': Windows PowerShell treats git's harmless stderr
+# warnings (e.g. line endings) as errors. Failures are checked with Assert-Ok.
+$ErrorActionPreference = 'Continue'
 Set-Location $PSScriptRoot
+
+function Assert-Ok([string]$What) {
+    if ($LASTEXITCODE -ne 0) { throw "$What failed (exit $LASTEXITCODE)." }
+}
 $env:Path = "$env:USERPROFILE\.cargo\bin;$env:APPDATA\npm;C:\Program Files\GitHub CLI;$env:Path"
 
 $branch = 'orgetorix'
@@ -38,6 +44,7 @@ function Set-AppVersion([string]$Version) {
 }
 
 git fetch --tags --quiet upstream
+Assert-Ok 'Fetching Gale releases'
 $latest = git tag --list '[0-9]*.[0-9]*.[0-9]*' |
     Where-Object { $_ -match '^\d+\.\d+\.\d+$' } |
     Sort-Object { [version]$_ } | Select-Object -Last 1
@@ -75,6 +82,7 @@ if ($Tag -ne $base) {
         }
     }
     git branch --force $branch $work
+    Assert-Ok 'Moving the branch'
     git checkout --quiet $branch
     git branch --delete --force $work | Out-Null
     $new = "$Tag-orgetorix.1"
@@ -88,6 +96,7 @@ if ($LocalOnly) {
     $env:TAURI_SIGNING_PRIVATE_KEY = [IO.File]::ReadAllText("$env:USERPROFILE\.tauri\gale-orgetorix.key")
     $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = [IO.File]::ReadAllText("$env:USERPROFILE\.tauri\gale-orgetorix.key.password")
     pnpm install --frozen-lockfile
+    Assert-Ok 'Installing dependencies'
     pnpm tauri build
     $buildFailed = $LASTEXITCODE -ne 0
     git checkout -- $conf # local builds don't change the version for real
@@ -99,9 +108,13 @@ if ($LocalOnly) {
 }
 
 git commit --quiet -am "Release $new"
+Assert-Ok 'Committing the release'
 git tag $new
+Assert-Ok 'Tagging'
 git push --force-with-lease origin $branch
+Assert-Ok 'Pushing the branch'
 git push origin $new
+Assert-Ok 'Pushing the tag'
 
 $repo = gh repo view --json nameWithOwner -q .nameWithOwner
 "`nPushed $new. GitHub is building it: https://github.com/$repo/actions"
