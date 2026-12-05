@@ -14,6 +14,7 @@ An **unofficial** build of [Gale](https://github.com/Kesomannen/gale) by Kesoman
 
 1. **[Download the installer](https://github.com/Murllin03/gale-orgetorix/releases/latest/download/Gale-Orgetorix-Setup.exe)** (always the newest version; also on the [releases page](https://github.com/Murllin03/gale-orgetorix/releases/latest)).
 2. Close Gale and run it. Windows SmartScreen may warn that the installer is unrecognised (it isn't code-signed): click *More info* → *Run anyway*.
+3. If the installer says *A newer version of Gale is already installed*, choose **Do not uninstall** and click *Next*. It isn't really older: versions like `1.24.0-orgetorix.1` count as coming before official `1.24.0`, but it's the same Gale version plus these changes.
 
 It installs over official Gale and uses the same data, so your profiles, settings and download cache carry over. If you installed official Gale with the `.msi` from GitHub, uninstall that first (your profiles are kept) so you don't end up with two copies. To go back, install official Gale again.
 
