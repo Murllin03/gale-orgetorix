@@ -44,7 +44,7 @@ $latest = git tag --list '[0-9]*.[0-9]*.[0-9]*' |
 
 $version = Get-AppVersion
 $base = $version.Split('-')[0]
-$build = [int]($version -replace '^.*-orgetorix\.', '')
+$build = if ($version -match '-orgetorix\.(\d+)$') { [int]$Matches[1] } else { 0 }
 
 if ($Check) {
     "This build: $version (on Gale $base). Newest official Gale: $latest."
