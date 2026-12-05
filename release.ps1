@@ -50,8 +50,12 @@ $latest = git tag --list '[0-9]*.[0-9]*.[0-9]*' |
     Sort-Object { [version]$_ } | Select-Object -Last 1
 
 $version = Get-AppVersion
-$base = $version.Split('-')[0]
-$build = if ($version -match '-orgetorix\.(\d+)$') { [int]$Matches[1] } else { 0 }
+# The Gale release the branch actually sits on (not the version number, which a
+# -LocalOnly run leaves unchanged after moving the branch).
+$base = git describe --tags --abbrev=0 --match '[0-9]*.[0-9]*.[0-9]*' --exclude '*-*' $branch
+Assert-Ok 'Finding the Gale release this branch is on'
+# build number continues only while the version belongs to the same Gale release
+$build = if ($version -match "^$([regex]::Escape($base))-orgetorix\.(\d+)$") { [int]$Matches[1] } else { 0 }
 
 if ($Check) {
     "This build: $version (on Gale $base). Newest official Gale: $latest."
