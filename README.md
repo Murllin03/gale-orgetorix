@@ -4,7 +4,7 @@ An **unofficial** build of [Gale](https://github.com/Kesomannen/gale) by Kesoman
 
 ## What's different
 
-- **Updating a modpack updates its mods.** Updating a modpack, changing its version, or installing it into a profile sets every mod the pack lists to exactly the version in the pack, upgrading *or downgrading*, so you match what the server expects (Valheim servers with version checks reject players who are ahead of or behind the pack). Mods a pack lists that can't be found are skipped instead of failing the update. Works for Thunderstore and Hexium modpacks.
+- **Updating a modpack updates all of its mods.** In official Gale, updating a modpack only updates the pack itself and leaves the mods inside it on their old versions, so you have to update each one by hand. Here, updating a modpack (or changing its version, or installing it into a profile) brings every mod in the pack to exactly the version the pack lists, so you match what the server expects (Valheim servers with version checks reject players who are ahead of or behind the pack). Mods a pack lists that can't be found are skipped instead of failing the update. Works for Thunderstore and Hexium modpacks.
 - **Resync with modpack.** Right-click a modpack → *Resync with modpack* puts the profile back to that pack's versions: reinstalls mods you removed and undoes mods you upgraded or downgraded. Disabled mods stay disabled.
 - **Ordinary updates bring their dependencies along.** Updating any mod also upgrades dependencies you have at an older version than it needs. It never downgrades them.
 - "Update all" is unchanged: it updates every mod to its newest version, which can put you ahead of a modpack. Use the modpack's own update (or Resync) when you play on a modpack server.
@@ -12,7 +12,7 @@ An **unofficial** build of [Gale](https://github.com/Kesomannen/gale) by Kesoman
 
 ## Install
 
-1. Download `Gale_<version>_x64-setup.exe` from the [latest release](https://github.com/Murllin03/gale-orgetorix/releases/latest).
+1. **[Download the installer](https://github.com/Murllin03/gale-orgetorix/releases/latest/download/Gale-Orgetorix-Setup.exe)** (always the newest version; also on the [releases page](https://github.com/Murllin03/gale-orgetorix/releases/latest)).
 2. Close Gale and run it. Windows SmartScreen may warn that the installer is unrecognised (it isn't code-signed): click *More info* → *Run anyway*.
 
 It installs over official Gale and uses the same data, so your profiles, settings and download cache carry over. If you installed official Gale with the `.msi` from GitHub, uninstall that first (your profiles are kept) so you don't end up with two copies. To go back, install official Gale again.

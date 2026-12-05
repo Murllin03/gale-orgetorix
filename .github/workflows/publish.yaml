@@ -40,6 +40,7 @@ jobs:
 
       - name: Build and publish release
         uses: tauri-apps/tauri-action@v0
+        id: tauri
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_PRIVATE_KEY }}
@@ -52,3 +53,16 @@ jobs:
           prerelease: false
           includeUpdaterJson: true
           args: '--bundles nsis'
+
+      # A copy under a name that never changes, so this link always downloads
+      # the newest installer:
+      # https://github.com/<owner>/<repo>/releases/latest/download/Gale-Orgetorix-Setup.exe
+      - name: Upload installer under a fixed name
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $exe = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+          if (-not $exe) { throw 'Installer not found.' }
+          Copy-Item $exe.FullName Gale-Orgetorix-Setup.exe
+          gh release upload '${{ steps.tauri.outputs.appVersion }}' Gale-Orgetorix-Setup.exe --clobber --repo '${{ github.repository }}'
