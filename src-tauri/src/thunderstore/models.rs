@@ -58,7 +58,10 @@ impl PackageListing {
     }
 
     pub fn is_modpack(&self) -> bool {
-        self.categories.iter().any(|str| **str == "Modpacks")
+        // Thunderstore calls the category "Modpacks", Hexium calls it "Modpack"
+        self.categories
+            .iter()
+            .any(|str| **str == "Modpacks" || **str == "Modpack")
     }
 
     pub fn get_version(&self, uuid: Uuid) -> Option<&PackageVersion> {
