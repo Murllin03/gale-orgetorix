@@ -68,9 +68,17 @@ pub enum CancelBehavior {
 pub struct InstallOptions {
     cancel_behavior: CancelBehavior,
     before_install: Option<BeforeInstallHandler>,
+    /// Also queue dependencies that are installed at an older version than
+    /// required. The `before_install` handler must remove the old version.
+    upgrade_deps: bool,
 }
 
 impl InstallOptions {
+    pub fn upgrade_outdated_deps(mut self) -> Self {
+        self.upgrade_deps = true;
+        self
+    }
+
     pub fn cancel_individually(self) -> Self {
         self.cancel_behavior(CancelBehavior::Individual)
     }

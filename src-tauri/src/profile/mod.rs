@@ -342,6 +342,31 @@ impl Profile {
             .filter(|dep| !self.has_mod(dep.package.uuid))
     }
 
+    /// Recursively finds the dependencies of the given mods that are installed
+    /// at an older version than the one required, paired with the installed mod.
+    ///
+    /// Local mods and packages whose updates the user has ignored are skipped.
+    /// Never yields a downgrade.
+    fn outdated_deps<'a>(
+        &'a self,
+        dependencies: impl IntoIterator<Item = (&'a VersionIdent, Backend)>,
+        thunderstore: &'a Thunderstore,
+    ) -> impl Iterator<Item = (BorrowedMod<'a>, &'a ProfileMod)> + 'a {
+        thunderstore
+            .dependencies(dependencies)
+            .filter_map(move |dep| {
+                if self.ignored_package_updates.contains(&dep.package.uuid) {
+                    return None;
+                }
+
+                let installed = self.get_mod_ok(dep.package.uuid)?;
+                let (ts_mod, _) = installed.as_thunderstore()?;
+                let current: semver::Version = ts_mod.ident.version().parse().ok()?;
+
+                (dep.version.parsed_version() > current).then_some((dep, installed))
+            })
+    }
+
     fn log_path(&self) -> Result<PathBuf> {
         let mod_loader = &self.game.mod_loader;
         let relative = mod_loader

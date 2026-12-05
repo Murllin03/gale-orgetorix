@@ -1,3 +1,4 @@
+use eyre::Context;
 use tauri::{AppHandle, command};
 use uuid::Uuid;
 
@@ -20,7 +21,19 @@ pub async fn install_mod(id: ModId, app: AppHandle) -> Result<()> {
         .install_with_deps(
             vec![install],
             profile_id,
-            InstallOptions::default(),
+            InstallOptions::default()
+                .upgrade_outdated_deps()
+                .before_install(Box::new(|install, profile| {
+                    // the mod itself is never installed here (checked in push_with_deps),
+                    // so this only removes the old version of an outdated dependency
+                    if profile.has_mod(install.uuid()) {
+                        profile
+                            .force_remove_mod(install.uuid())
+                            .context("failed to remove outdated dependency")?;
+                    }
+
+                    Ok(())
+                })),
             false,
             &app,
         )?

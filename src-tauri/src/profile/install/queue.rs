@@ -215,24 +215,51 @@ impl InstallQueueLock<'_> {
                 bail!("mod is already installed");
             }
 
-            // find the missing dependencies of each mod and flatten them into one vec
+            let upgrade_deps = options.upgrade_deps;
+
+            // find the missing (and, if enabled, outdated) dependencies of each mod
+            // and flatten them into one vec
             let mods = mods
                 .into_iter()
                 .map(|install| {
                     let borrowed = install.id.borrow(&thunderstore)?;
 
-                    Ok(iter::once(install).chain(
-                        profile
-                            .missing_deps(borrowed.dependencies(), &thunderstore)
-                            .map(ModInstall::from),
-                    ))
+                    let missing = profile
+                        .missing_deps(borrowed.dependencies(), &thunderstore)
+                        .map(ModInstall::from);
+
+                    let outdated = upgrade_deps
+                        .then(|| {
+                            profile
+                                .outdated_deps(borrowed.dependencies(), &thunderstore)
+                                .map(|(dep, installed)| {
+                                    info!(
+                                        from = %installed.ident(),
+                                        to = %dep.ident(),
+                                        "upgrading outdated dependency"
+                                    );
+
+                                    let install = ModInstall::new(dep)
+                                        .with_state(installed.enabled)
+                                        .with_time(installed.install_time);
+
+                                    match profile.index_of(installed.uuid()) {
+                                        Ok(index) => install.with_index(index),
+                                        Err(_) => install,
+                                    }
+                                })
+                        })
+                        .into_iter()
+                        .flatten();
+
+                    Ok(iter::once(install).chain(missing).chain(outdated))
                 })
                 .flatten_ok()
                 .collect::<Result<Vec<_>>>()
                 .context("failed to resolve dependencies")?;
 
-            mods.into_iter()
-                .unique_by(super::ModInstall::uuid) // remove duplicate dependencies
+            dedupe_keep_highest(mods)
+                .into_iter()
                 .rev() // install dependencies first
                 .collect_vec()
         };
@@ -526,4 +553,35 @@ fn install_from_download(
     emit(InstallEvent::AddProgress { mods: 1, bytes: 0 }, app);
 
     Ok(())
+}
+
+/// Removes duplicate installs of the same package, keeping the position of the
+/// first occurrence but the highest requested version.
+///
+/// When several mods depend on different versions of the same package, this
+/// makes sure the newest one wins instead of whichever was found first.
+fn dedupe_keep_highest(mods: Vec<ModInstall>) -> Vec<ModInstall> {
+    fn version_of(install: &ModInstall) -> Option<semver::Version> {
+        install.ident.version().parse().ok()
+    }
+
+    let mut result: Vec<ModInstall> = Vec::with_capacity(mods.len());
+
+    for install in mods {
+        match result.iter_mut().find(|existing| existing.uuid() == install.uuid()) {
+            Some(existing) => {
+                if let (Some(new), Some(old)) = (version_of(&install), version_of(existing))
+                    && new > old
+                {
+                    // keep the existing entry's state/position settings
+                    existing.id = install.id;
+                    existing.ident = install.ident;
+                    existing.file_size = install.file_size;
+                }
+            }
+            None => result.push(install),
+        }
+    }
+
+    result
 }
