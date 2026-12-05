@@ -48,7 +48,7 @@ jobs:
         with:
           tagName: __VERSION__
           releaseName: 'Gale (Orgetorix build) __VERSION__'
-          releaseBody: 'Unofficial Gale build with exact modpack updates and modpack resync. See the README for what is different. Windows: download the -setup.exe below (SmartScreen may warn; More info → Run anyway). Existing installs update in the app.'
+          releaseBody: 'Unofficial Gale build where **updating a modpack updates all of the mods in it** to the versions the pack lists (official Gale only updates the pack itself). Bonus: right-click a modpack → Resync with modpack to undo mods you changed by accident. Download `Gale-Orgetorix-Setup.exe` below, close Gale and run it (if SmartScreen warns: More info → Run anyway). Existing installs update in the app. See the README for details.'
           releaseDraft: false
           prerelease: false
           includeUpdaterJson: true
