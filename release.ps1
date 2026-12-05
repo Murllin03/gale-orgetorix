@@ -116,6 +116,6 @@ Assert-Ok 'Pushing the branch'
 git push origin $new
 Assert-Ok 'Pushing the tag'
 
-$repo = gh repo view --json nameWithOwner -q .nameWithOwner
+$repo = (git remote get-url origin) -replace '^https://github.com/', '' -replace '\.git$', ''
 "`nPushed $new. GitHub is building it: https://github.com/$repo/actions"
 "When it finishes, the release appears at https://github.com/$repo/releases and installed copies offer the update."
