@@ -14,18 +14,33 @@ use crate::{
 pub async fn install_mod(id: ModId, app: AppHandle) -> Result<()> {
     server::ensure_active_profile_unlocked(&app)?;
 
-    let profile_id = app.lock_manager().active_profile().id;
-    let install = ModInstall::try_from_id(id, &app.lock_thunderstore())?;
+    let (profile_id, installs) = {
+        let manager = app.lock_manager();
+        let thunderstore = app.lock_thunderstore();
+        let profile = manager.active_profile();
+
+        let install = ModInstall::try_from_id(id, &thunderstore)?;
+        if profile.has_mod(install.uuid()) {
+            return Err(eyre::eyre!("mod is already installed").into());
+        }
+
+        // installing a modpack sets its mods to exactly the pinned versions,
+        // even if some are already in the profile at other versions
+        let mut installs = vec![install];
+        profile.add_modpack_pins(&mut installs, &thunderstore)?;
+
+        (profile.id, installs)
+    };
 
     app.install_queue()
         .install_with_deps(
-            vec![install],
+            installs,
             profile_id,
             InstallOptions::default()
                 .upgrade_outdated_deps()
                 .before_install(Box::new(|install, profile| {
-                    // the mod itself is never installed here (checked in push_with_deps),
-                    // so this only removes the old version of an outdated dependency
+                    // the mod itself is never installed here (checked above), so this
+                    // only removes the old version of an outdated or pinned dependency
                     if profile.has_mod(install.uuid()) {
                         profile
                             .force_remove_mod(install.uuid())

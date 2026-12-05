@@ -22,6 +22,15 @@ pub async fn update_mods(uuids: Vec<Uuid>, respect_ignored: bool, app: AppHandle
 }
 
 #[command]
+pub async fn resync_modpack(uuid: Uuid, app: AppHandle) -> Result<usize> {
+    server::ensure_active_profile_unlocked(&app)?;
+
+    let count = super::resync_modpack(uuid, &app).await?;
+
+    Ok(count)
+}
+
+#[command]
 pub fn ignore_update(version_uuid: Uuid, app: AppHandle) -> Result<()> {
     let mut manager = app.lock_manager();
 

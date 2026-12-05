@@ -92,6 +92,12 @@
 			}
 		},
 		{
+			label: 'Resync with modpack',
+			icon: 'mdi:sync',
+			onclick: resyncModpack,
+			showFor: (mod, profileLocked) => isModpack(mod) && !profileLocked
+		},
+		{
 			label: m.page_modContextItem_resumeUpdates(),
 			icon: 'mdi:bell',
 			onclick: resumeUpdates,
@@ -223,6 +229,21 @@
 			packageUuid: mod.data.uuid,
 			versionUuid: opts.versionUuid ?? mod.data.versionUuid,
 			backend: opts.backend ?? mod.data.backend
+		});
+		await refresh();
+	}
+
+	function isModpack(mod: ProfileMod) {
+		return mod.data.categories?.some((c) => c === 'Modpacks' || c === 'Modpack') ?? false;
+	}
+
+	async function resyncModpack(mod: ProfileMod) {
+		const changed = await api.profile.update.resyncModpack(mod.data.uuid);
+		pushInfoToast({
+			message:
+				changed === 0
+					? `All mods already match ${mod.data.name}.`
+					: `Changed ${changed} mod${changed === 1 ? '' : 's'} to match ${mod.data.name}.`
 		});
 		await refresh();
 	}

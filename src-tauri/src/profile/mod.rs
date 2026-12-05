@@ -367,6 +367,121 @@ impl Profile {
             })
     }
 
+    /// The exact versions a modpack pins, following nested modpacks.
+    ///
+    /// When a package is pinned more than once, the outermost pin wins.
+    /// Pins that can't be found are skipped with a warning.
+    fn modpack_pins<'a>(pack: BorrowedMod<'a>, thunderstore: &'a Thunderstore) -> Vec<BorrowedMod<'a>> {
+        let mut pins = Vec::new();
+        let mut visited = HashSet::from([pack.package.uuid]);
+        let mut queue: std::collections::VecDeque<_> = pack.dependencies().collect();
+
+        while let Some((ident, backend)) = queue.pop_front() {
+            let Ok(dep) = thunderstore.find_ident(ident, thunderstore::FromBackend::Prefer(backend))
+            else {
+                warn!(%ident, pack = %pack.ident(), "modpack pin not found, skipping");
+                continue;
+            };
+
+            if !visited.insert(dep.package.uuid) {
+                continue;
+            }
+
+            if dep.package.is_modpack() {
+                queue.extend(dep.dependencies());
+            }
+
+            pins.push(dep);
+        }
+
+        pins
+    }
+
+    /// The installs that bring this profile to exactly the versions `pack` pins:
+    /// pinned mods that are missing, and installed ones at any other version
+    /// (newer or older). Installed mods keep their enabled state, position and
+    /// install date. Local mods are left alone.
+    fn modpack_pin_installs(
+        &self,
+        pack: BorrowedMod<'_>,
+        thunderstore: &Thunderstore,
+    ) -> Vec<install::ModInstall> {
+        Self::modpack_pins(pack, thunderstore)
+            .into_iter()
+            .filter_map(|pin| {
+                let install = install::ModInstall::new(pin).as_pinned();
+
+                let Some(installed) = self.get_mod_ok(pin.package.uuid) else {
+                    info!(pin = %pin.ident(), pack = %pack.ident(), "installing missing modpack mod");
+                    return Some(install);
+                };
+
+                let (ts_mod, _) = installed.as_thunderstore()?;
+                if ts_mod.ident == *pin.ident() {
+                    return None;
+                }
+
+                info!(
+                    from = %ts_mod.ident,
+                    to = %pin.ident(),
+                    pack = %pack.ident(),
+                    "matching modpack version"
+                );
+
+                let install = install
+                    .with_state(installed.enabled)
+                    .with_time(installed.install_time);
+
+                Some(match self.index_of(pin.package.uuid) {
+                    Ok(index) => install.with_index(index),
+                    Err(_) => install,
+                })
+            })
+            .collect()
+    }
+
+    /// For every modpack in `installs`, sets its mods to exactly the versions
+    /// it pins. Other updates of pinned mods in the same batch are dropped, so
+    /// "Update all" can't push a modpack's mods ahead of the pack.
+    fn add_modpack_pins(
+        &self,
+        installs: &mut Vec<install::ModInstall>,
+        thunderstore: &Thunderstore,
+    ) -> Result<()> {
+        let mut packs = Vec::new();
+        for install in installs.iter() {
+            let borrowed = install.mod_id().borrow(thunderstore)?;
+            if borrowed.package.is_modpack() {
+                packs.push(borrowed);
+            }
+        }
+
+        if packs.is_empty() {
+            return Ok(());
+        }
+
+        let mut pinned_uuids = HashSet::new();
+        for pack in &packs {
+            pinned_uuids.extend(
+                Self::modpack_pins(*pack, thunderstore)
+                    .iter()
+                    .map(|pin| pin.package.uuid),
+            );
+        }
+
+        // a pack nested in another pack of this batch is handled by the outer one
+        let pin_installs = packs
+            .into_iter()
+            .filter(|pack| !pinned_uuids.contains(&pack.package.uuid))
+            .flat_map(|pack| self.modpack_pin_installs(pack, thunderstore))
+            .collect_vec();
+
+        installs.retain(|install| !pinned_uuids.contains(&install.uuid()));
+        installs.extend(pin_installs);
+
+        Ok(())
+    }
+
     fn log_path(&self) -> Result<PathBuf> {
         let mod_loader = &self.game.mod_loader;
         let relative = mod_loader

@@ -132,6 +132,9 @@ pub struct ModInstall {
     ///
     /// This is mainly used to retain the install date when updating mods.
     install_time: Option<DateTime<Utc>>,
+    /// Set for an exact version a modpack pins. Pinned installs win over any
+    /// other version of the same package queued in the same batch.
+    pinned: bool,
 }
 
 impl ModInstall {
@@ -144,7 +147,13 @@ impl ModInstall {
             enabled: true,
             index: None,
             install_time: None,
+            pinned: false,
         }
+    }
+
+    pub fn as_pinned(mut self) -> Self {
+        self.pinned = true;
+        self
     }
 
     pub fn try_from_id(mod_id: ModId, thunderstore: &Thunderstore) -> Result<Self> {

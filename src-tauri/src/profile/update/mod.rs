@@ -1,5 +1,5 @@
 use chrono::{DateTime, Utc};
-use eyre::Context;
+use eyre::{Context, OptionExt, ensure};
 use itertools::Itertools;
 use tauri::AppHandle;
 use uuid::Uuid;
@@ -139,11 +139,47 @@ pub async fn update_mods(uuids: Vec<Uuid>, respect_ignored: bool, app: &AppHandl
     install_updates(installs, profile_id, app).await
 }
 
+/// Brings the profile's mods to exactly the versions the given modpack pins
+/// (installs missing ones, upgrades or downgrades the rest). Returns how many
+/// mods were changed.
+pub async fn resync_modpack(uuid: Uuid, app: &AppHandle) -> Result<usize> {
+    let (profile_id, installs) = {
+        let manager = app.lock_manager();
+        let thunderstore = app.lock_thunderstore();
+
+        let profile = manager.active_profile();
+        let (ts_mod, _) = profile
+            .get_mod(uuid)?
+            .as_thunderstore()
+            .ok_or_eyre("local mods can't be resynced")?;
+
+        let pack = ts_mod.id.borrow(&thunderstore)?;
+        ensure!(pack.package.is_modpack(), "{} is not a modpack", pack.ident());
+
+        (profile.id, profile.modpack_pin_installs(pack, &thunderstore))
+    };
+
+    let count = installs.len();
+    if count > 0 {
+        install_updates(installs, profile_id, app).await?;
+    }
+
+    Ok(count)
+}
+
 async fn install_updates(
-    installs: Vec<ModInstall>,
+    mut installs: Vec<ModInstall>,
     profile_id: i64,
     app: &AppHandle,
 ) -> Result<()> {
+    {
+        let manager = app.lock_manager();
+        let thunderstore = app.lock_thunderstore();
+        let (_, profile) = manager.profile_by_id(profile_id)?;
+
+        profile.add_modpack_pins(&mut installs, &thunderstore)?;
+    }
+
     app.install_queue()
         .install_with_deps(
             installs,

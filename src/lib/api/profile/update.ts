@@ -1,6 +1,8 @@
 import { invoke } from '$lib/invoke';
 import type { ModId } from '$lib/types';
 
+export const resyncModpack = (packageUuid: string) =>
+	invoke<number>('resync_modpack', { uuid: packageUuid });
 export const changeModVersion = (id: ModId) => invoke('change_mod_version', { id });
 export const mods = (packageUuids: string[], respectIgnored: boolean) =>
 	invoke('update_mods', { uuids: packageUuids, respectIgnored });

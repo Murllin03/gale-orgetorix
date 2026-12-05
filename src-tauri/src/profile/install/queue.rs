@@ -556,10 +556,11 @@ fn install_from_download(
 }
 
 /// Removes duplicate installs of the same package, keeping the position of the
-/// first occurrence but the highest requested version.
+/// first occurrence.
 ///
-/// When several mods depend on different versions of the same package, this
-/// makes sure the newest one wins instead of whichever was found first.
+/// A version pinned by a modpack always wins. Otherwise the highest requested
+/// version wins, so when several mods depend on different versions of the
+/// same package the newest one is installed instead of whichever came first.
 fn dedupe_keep_highest(mods: Vec<ModInstall>) -> Vec<ModInstall> {
     fn version_of(install: &ModInstall) -> Option<semver::Version> {
         install.ident.version().parse().ok()
@@ -570,13 +571,23 @@ fn dedupe_keep_highest(mods: Vec<ModInstall>) -> Vec<ModInstall> {
     for install in mods {
         match result.iter_mut().find(|existing| existing.uuid() == install.uuid()) {
             Some(existing) => {
-                if let (Some(new), Some(old)) = (version_of(&install), version_of(existing))
-                    && new > old
-                {
+                let replace = if existing.pinned {
+                    false
+                } else if install.pinned {
+                    true
+                } else {
+                    matches!(
+                        (version_of(&install), version_of(existing)),
+                        (Some(new), Some(old)) if new > old
+                    )
+                };
+
+                if replace {
                     // keep the existing entry's state/position settings
                     existing.id = install.id;
                     existing.ident = install.ident;
                     existing.file_size = install.file_size;
+                    existing.pinned = install.pinned;
                 }
             }
             None => result.push(install),
