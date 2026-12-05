@@ -195,7 +195,7 @@
 			items: [
 				{
 					text: m.menuBar_help_item_1(),
-					onclick: () => shellOpen('https://github.com/Kesomannen/ModManager/issues/')
+					onclick: () => shellOpen('https://github.com/Murllin03/gale-orgetorix/issues/')
 				},
 				{
 					text: m.menuBar_help_item_2(),

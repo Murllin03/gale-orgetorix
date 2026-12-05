@@ -1,32 +1,22 @@
+# Orgetorix build: builds the Windows installer and in-app update files when a
+# version tag (e.g. 1.24.0-orgetorix.1) is pushed, and publishes them as a
+# GitHub release. The app's updater reads latest.json from the latest release.
 name: Publish
 run-name: Publish ${{ github.ref_name }}
 
 on:
   push:
     tags:
-      - '[0-9]+.[0-9]+.[0-9]+'
+      - '[0-9]+.[0-9]+.[0-9]+-orgetorix.[0-9]+'
   workflow_dispatch:
 
 permissions:
-  pages: write
-  id-token: write
   contents: write
 
 jobs:
   build:
-    name: Build
-    outputs:
-      appVersion: ${{ steps.tauri.outputs.appVersion }}
-      sha256: ${{ steps.hash.outputs.sha256 }}
-    strategy:
-      matrix:
-        include:
-          - platform: ubuntu-24.04
-            args: ''
-          - platform: windows-latest
-            args: '--bundles msi'
-
-    runs-on: ${{ matrix.platform }}
+    name: Build (Windows)
+    runs-on: windows-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -43,151 +33,22 @@ jobs:
           cache: 'pnpm'
 
       - name: Install frontend dependencies
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Install Linux dependencies
-        if: matrix.platform == 'ubuntu-24.04'
-        run: |
-          sudo apt update;
-          sudo apt-get install -y libappindicator3-dev librsvg2-dev libudev-dev patchelf \
-            libwebkit2gtk-4.1-0 \
-            libwebkit2gtk-4.1-dev \
-            libjavascriptcoregtk-4.1-0 \
-            libjavascriptcoregtk-4.1-dev \
-            gir1.2-javascriptcoregtk-4.1 \
-            gir1.2-webkit2-4.1
-
-      - name: Use a linuxdeploy that leaves libwayland-client to the host
-        if: matrix.platform == 'ubuntu-24.04'
-        run: |
-          set -euo pipefail
-          mkdir -p ~/.cache/tauri
-          curl -fsSL -o ~/.cache/tauri/linuxdeploy-x86_64.AppImage \
-            https://github.com/linuxdeploy/linuxdeploy/releases/download/1-alpha-20251107-1/linuxdeploy-x86_64.AppImage
-          echo "c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d  $HOME/.cache/tauri/linuxdeploy-x86_64.AppImage" | sha256sum -c
-          chmod +x ~/.cache/tauri/linuxdeploy-x86_64.AppImage
-
-      - name: Build Tauri app and upload artifacts
+      - name: Build and publish release
         uses: tauri-apps/tauri-action@v0
-        id: tauri
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_KEY_PASSWORD }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_KEY_PASSWORD }}
         with:
           tagName: __VERSION__
-          releaseName: '__VERSION__'
+          releaseName: 'Gale (Orgetorix build) __VERSION__'
+          releaseBody: 'Unofficial Gale build with exact modpack updates and modpack resync. See the README for what is different. Windows: download the -setup.exe below (SmartScreen may warn; More info → Run anyway). Existing installs update in the app.'
           releaseDraft: false
-          args: ${{ matrix.args }}
-
-      - name: Compute AppImage hash
-        if: matrix.platform == 'ubuntu-24.04'
-        id: hash
-        run: |
-          SHA256=$(sha256sum src-tauri/target/release/bundle/appimage/*.AppImage | awk '{print $1}')
-          echo "sha256=$SHA256" >> $GITHUB_OUTPUT
-
-  publish:
-    name: Publish
-    runs-on: ubuntu-24.04
-    needs: build
-    steps:
-      - uses: actions/checkout@v6
-
-      - name: Download release assets
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release download ${{ needs.build.outputs.appVersion }} --repo ${{ github.repository }}
-
-      - name: Move msi installer to bundle directory
-        run: |
-          mkdir -p src-tauri/target/release/bundle/msi
-          mv *.msi src-tauri/target/release/bundle/msi
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v5
-        with:
-          dotnet-version: 8.0.x
-
-      - name: Install Thunderstore CLI
-        run: dotnet tool install -g tcli
-
-      - name: Publish to Thunderstore
-        env:
-          TCLI_AUTH_TOKEN: ${{ secrets.THUNDERSTORE_TOKEN }}
-        run: tcli publish --package-version ${{ needs.build.outputs.appVersion }}
-
-      - name: Update latest.json Github gist
-        uses: exuanbo/actions-deploy-gist@v1
-        with:
-          token: ${{ secrets.GIST_TOKEN }}
-          gist_id: 58b4f08009e7b7b5baaea253ebccb94d
-          gist_description: Auto-updater endpoint for gale
-          file_path: latest.json
-
-  flatter:
-    name: Build Flatpak
-    runs-on: ubuntu-latest
-    needs: build
-    container:
-      image: ghcr.io/andyholmes/flatter/gnome:49
-      options: --privileged
-
-    strategy:
-      fail-fast: false
-      max-parallel: 1
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
-
-      - name: Setup GPG
-        id: gpg
-        uses: crazy-max/ghaction-import-gpg@v5
-        with:
-          gpg_private_key: ${{ secrets.GPG_PRIVATE_KEY }}
-          passphrase: ${{ secrets.GPG_PASSPHRASE }}
-
-      - name: Update AppImage checksum in manifest
-        env:
-          SHA256: ${{ needs.build.outputs.sha256 }}
-        run: |
-          sed -i "s|sha256: .*|sha256: $SHA256|" flatpak/com.kesomannen.gale.yml
-
-      - name: Build and upload Flatpak bundles
-        uses: andyholmes/flatter@v1
-        with:
-          files: |
-            flatpak/com.kesomannen.gale.yml
-          gpg-sign: ${{ steps.gpg.outputs.fingerprint }}
-          upload-pages-artifact: true
-
-  deploy-flatpak:
-    name: Deploy Flatpak
-    runs-on: ubuntu-latest
-    needs: flatter
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-
-    steps:
-      - name: Upload to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
-
-  winget:
-    name: Publish to WinGet
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - name: Publish to WinGet
-        id: publish-winget
-        uses: vedantmgoyal9/winget-releaser@main
-        with:
-          identifier: Kesomannen.Gale
-          release-tag: ${{ needs.build.outputs.appVersion }}
-          version: ${{ needs.build.outputs.appVersion }}
-          token: ${{ secrets.WINGET_TOKEN }}
+          prerelease: false
+          includeUpdaterJson: true
+          args: '--bundles nsis'

@@ -8,11 +8,11 @@ class UpdateState {
 	refresh = async () => {
 		if (this.isChecking) return;
 
-		// Patched build: self-updating is disabled, because the official
-		// update would replace this build and drop the dependency-upgrade patch.
-		// Run rebuild-gale.ps1 to move to a new Gale release instead.
-		void check;
-		this.next = null;
+		// Orgetorix build: updates come from this fork's GitHub releases
+		// (endpoint and key in tauri.conf.json), not from official Gale.
+		this.isChecking = true;
+		this.next = await check();
+		this.isChecking = false;
 	};
 }
 

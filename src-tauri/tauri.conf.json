@@ -14,8 +14,8 @@
 		"copyright": "",
 		"targets": ["nsis"],
 		"externalBin": [],
-		"createUpdaterArtifacts": false,
-		"shortDescription": "A modern mod manager for Thunderstore",
+		"createUpdaterArtifacts": true,
+		"shortDescription": "Gale (Orgetorix build): unofficial Gale with exact modpack updates",
 		"longDescription": "",
 		"icon": [
 			"icons/32x32.png",
@@ -52,9 +52,9 @@
 	},
 	"plugins": {
 		"updater": {
-			"pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDNDRkNCMzE4NDIyOTQ1QjQKUldTMFJTbENHTFA4UE9Fd1RocjRDRm9uVmdiUlUxdmw1ZEwvaXRJZW45VFVSeXozUkYxaUFmZEsK",
+			"pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IENDMEU4NjI5QTA4OUQxNjMKUldSajBZbWdLWVlPekNQQk95cUd0aHA2T0dNeDY4c3RIYW5DR0dIeXpYdEZ1cjZzMHpCWHd4RW0K",
 			"endpoints": [
-				"https://gist.githubusercontent.com/Kesomannen/58b4f08009e7b7b5baaea253ebccb94d/raw/"
+				"https://github.com/Murllin03/gale-orgetorix/releases/latest/download/latest.json"
 			]
 		},
 		"deep-link": {
@@ -70,7 +70,7 @@
 				"fullscreen": false,
 				"transparent": false,
 				"resizable": true,
-				"title": "Gale",
+				"title": "Gale (Orgetorix build)",
 				"width": 900,
 				"height": 700,
 				"minWidth": 800,
