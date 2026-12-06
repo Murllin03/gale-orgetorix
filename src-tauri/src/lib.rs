@@ -13,6 +13,7 @@ mod deep_link;
 mod events;
 mod game;
 mod logger;
+mod official_import;
 mod prefs;
 mod profile;
 mod state;

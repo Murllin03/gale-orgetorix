@@ -8,15 +8,18 @@ An **unofficial** build of [Gale](https://github.com/Kesomannen/gale) by Kesoman
 - **Resync with modpack.** Right-click a modpack → *Resync with modpack* puts the profile back to that pack's versions: reinstalls mods you removed and undoes mods you upgraded or downgraded. Disabled mods stay disabled.
 - **Ordinary updates bring their dependencies along.** Updating any mod also upgrades dependencies you have at an older version than it needs. It never downgrades them.
 - "Update all" is unchanged: it updates every mod to its newest version, which can put you ahead of a modpack. Use the modpack's own update (or Resync) when you play on a modpack server.
-- In-app updates come from [this repository's releases](https://github.com/Murllin03/gale-orgetorix/releases), not from official Gale.
+- **Installs next to official Gale** as its own app, *Gale Orgetorix*, with its own profiles. Official Gale is left untouched, and you can keep using both.
+- Updates itself within a day of each new official Gale release. In-app updates come from [this repository's releases](https://github.com/Murllin03/gale-orgetorix/releases), not from official Gale.
 
 ## Install
 
 1. **[Download the installer](https://github.com/Murllin03/gale-orgetorix/releases/latest/download/Gale-Orgetorix-Setup.exe)** (always the newest version; also on the [releases page](https://github.com/Murllin03/gale-orgetorix/releases/latest)).
-2. Close Gale and run it. Windows SmartScreen may warn that the installer is unrecognised (it isn't code-signed): click *More info* → *Run anyway*.
-3. If the installer says *A newer version of Gale is already installed*, choose **Do not uninstall** and click *Next*. It isn't really older: versions like `1.24.0-orgetorix.1` count as coming before official `1.24.0`, but it's the same Gale version plus these changes.
+2. Run it. Windows SmartScreen may warn that the installer is unrecognised (it isn't code-signed, and it's new): click *More info* → *Run anyway*. You only see this once; later updates install from inside the app.
+3. Open **Gale Orgetorix** from the Start menu. The first time, it offers to copy your profiles, mods and settings from official Gale. Copying takes a few seconds and uses almost no extra disk space (large mod files are shared, settings files are copied), and official Gale's data isn't changed. Or start empty and install your modpack again.
 
-It installs over official Gale and uses the same data, so your profiles, settings and download cache carry over. If you installed official Gale with the `.msi` from GitHub, uninstall that first (your profiles are kept) so you don't end up with two copies. To go back, install official Gale again.
+It installs to its own folder with its own data (`%APPDATA%\com.orgetorix.gale`), so it never changes official Gale or its profiles. Both apps answer the *Install with Mod Manager* buttons on Thunderstore and Hexium; whichever you opened last handles them. To remove it, uninstall *Gale Orgetorix* in Windows settings.
+
+Installed a build from before 1.24.0-orgetorix.3? Those replaced official Gale. Install official Gale again ([GitHub](https://github.com/Kesomannen/gale/releases/latest) or [Hexium](https://hexium.gg/mod-manager)) to put it back, then install this.
 
 **Checking the download (optional).** Every installer is built by GitHub Actions from the public source in this repository, and GitHub publicly records which commit and workflow produced it (a *build provenance attestation*). With the [GitHub CLI](https://cli.github.com) installed, you can check a downloaded installer:
 

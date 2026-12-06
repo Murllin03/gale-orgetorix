@@ -61,6 +61,11 @@ fn trace_stmt(stmt: &str) {
 
 static MIGRATIONS_DIR: include_dir::Dir = include_dir!("$CARGO_MANIFEST_DIR/migrations");
 
+/// The database version this build understands (the number of migrations).
+pub fn latest_schema_version() -> usize {
+    MIGRATIONS_DIR.dirs().count()
+}
+
 fn run_migrations(conn: &mut rusqlite::Connection) -> Result<()> {
     let migrations = Migrations::from_directory(&MIGRATIONS_DIR)?;
 

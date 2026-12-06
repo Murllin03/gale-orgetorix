@@ -1,7 +1,7 @@
 {
-	"productName": "Gale",
+	"productName": "Gale Orgetorix",
 	"version": "1.24.0-orgetorix.2",
-	"identifier": "com.kesomannen.gale",
+	"identifier": "com.orgetorix.gale",
 	"build": {
 		"beforeBuildCommand": "pnpm run build",
 		"beforeDevCommand": "pnpm run dev",
