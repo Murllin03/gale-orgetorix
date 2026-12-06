@@ -12,6 +12,8 @@ on:
 
 permissions:
   contents: write
+  id-token: write # build provenance: signs the attestation with GitHub's OIDC identity
+  attestations: write
 
 jobs:
   build:
@@ -55,6 +57,15 @@ jobs:
           prerelease: false
           includeUpdaterJson: true
           args: '--bundles nsis'
+
+      # Publicly records that this installer was built here, from this commit, by
+      # this workflow. Anyone can check a downloaded installer with:
+      #   gh attestation verify Gale-Orgetorix-Setup.exe --repo <owner>/<repo>
+      # The fixed-name copy below has the same bytes, so it is covered too.
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: src-tauri/target/release/bundle/nsis/*-setup.exe
 
       # A copy under a name that never changes, so this link always downloads
       # the newest installer:

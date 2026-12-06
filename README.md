@@ -18,6 +18,14 @@ An **unofficial** build of [Gale](https://github.com/Kesomannen/gale) by Kesoman
 
 It installs over official Gale and uses the same data, so your profiles, settings and download cache carry over. If you installed official Gale with the `.msi` from GitHub, uninstall that first (your profiles are kept) so you don't end up with two copies. To go back, install official Gale again.
 
+**Checking the download (optional).** Every installer is built by GitHub Actions from the public source in this repository, and GitHub publicly records which commit and workflow produced it (a *build provenance attestation*). With the [GitHub CLI](https://cli.github.com) installed, you can check a downloaded installer:
+
+```
+gh attestation verify Gale-Orgetorix-Setup.exe --repo Murllin03/gale-orgetorix
+```
+
+If it was built here, this prints the commit and workflow it came from; a tampered or foreign file fails. This works for releases from 1.24.0-orgetorix.2 onwards.
+
 Changes are kept as small commits on top of each Gale release (branch `orgetorix`). Licensed under GPL-3.0, like Gale.
 
 ---
