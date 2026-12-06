@@ -7,6 +7,8 @@
 #   .\release.ps1 -Tag 1.25.0   # move onto a specific Gale release
 #   .\release.ps1 -LocalOnly    # same, but only build the installer here;
 #                               # nothing is committed, tagged or pushed
+#   .\release.ps1 -Auto         # publish only if there is a newer Gale release
+#                               # (used by the daily sync-upstream workflow)
 #
 # Publishing pushes the "orgetorix" branch and a version tag to the fork
 # (remote "origin"); GitHub Actions then builds the installer, signs the
@@ -19,7 +21,8 @@
 param(
     [string]$Tag,
     [switch]$Check,
-    [switch]$LocalOnly
+    [switch]$LocalOnly,
+    [switch]$Auto
 )
 
 # 'Continue', not 'Stop': Windows PowerShell treats git's harmless stderr
@@ -60,6 +63,11 @@ $build = if ($version -match "^$([regex]::Escape($base))-orgetorix\.(\d+)$") { [
 if ($Check) {
     "This build: $version (on Gale $base). Newest official Gale: $latest."
     if ($latest -ne $base) { "Run .\release.ps1 to move onto Gale $latest." }
+    return
+}
+
+if ($Auto -and $latest -eq $base) {
+    "Up to date: on Gale $base, the newest official release."
     return
 }
 

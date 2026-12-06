@@ -1,0 +1,55 @@
+# Once a day, checks official Gale (Kesomannen/gale) for a new release. If there
+# is one, moves this fork's patches onto it and pushes a new version tag, which
+# starts publish.yaml: installed copies then offer the update.
+#
+# If a patch no longer applies, nothing is published and an issue is opened.
+#
+# Needs the repo secret SYNC_TOKEN: a fine-grained token for this repository
+# only, with Contents and Workflows read/write. The built-in GITHUB_TOKEN can't
+# push changes to workflow files, and tags it pushes don't start other workflows.
+
+name: 'sync-upstream'
+
+on:
+  schedule:
+    - cron: '17 6 * * *' # daily, 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: sync-upstream
+
+jobs:
+  sync:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: orgetorix
+          fetch-depth: 0
+          fetch-tags: true
+          token: ${{ secrets.SYNC_TOKEN }}
+
+      - name: Move onto the newest Gale release
+        shell: pwsh
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898283+github-actions[bot]@users.noreply.github.com'
+          git remote add upstream https://github.com/Kesomannen/gale.git
+          ./release.ps1 -Auto
+
+      - name: Open an issue
+        if: failure()
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          $title = 'Automatic update to the newest Gale failed'
+          $open = gh issue list --repo $env:GITHUB_REPOSITORY --state open --search "in:title `"$title`"" --json number --jq 'length'
+          if ($open -ne '0') { 'An issue is already open.'; exit 0 }
+          $body = "The daily sync couldn't move the patches onto the newest official Gale release, so nothing was published.`n`nLog: $env:RUN_URL`n`nIf the log says a patch no longer applies, ask Claude to port it, then run ``.\release.ps1``. Close this issue afterwards."
+          gh issue create --repo $env:GITHUB_REPOSITORY --title $title --body $body
