@@ -16,6 +16,7 @@
 	import { shouldWarnForeignDownload } from '$lib/util';
 	import ForeignDownloadDialog from '../dialogs/ForeignDownloadDialog.svelte';
 	import ModInfoDialog from '../dialogs/ModInfoDialog.svelte';
+	import { updateMods } from '$lib/state/modpackRemovals.svelte';
 
 	type Props = {
 		updates: AvailableUpdate[];
@@ -56,7 +57,7 @@
 
 		dialogOpen = false;
 
-		await api.profile.update.mods(packageUuids, true);
+		await updateMods(packageUuids, true);
 	}
 
 	function ignoreUpdate(update: AvailableUpdate) {

@@ -482,6 +482,115 @@ impl Profile {
         Ok(())
     }
 
+    /// The installed mods that a modpack in `installs` stops including: pinned
+    /// by the installed version of the pack but not by the version it's being
+    /// changed to.
+    ///
+    /// Mods are kept (not returned) when anything still needs them after the
+    /// change: the new pack version, another installed modpack, or any other
+    /// mod in the profile as a dependency.
+    fn modpack_dropped<'a>(
+        &'a self,
+        installs: &[install::ModInstall],
+        thunderstore: &'a Thunderstore,
+    ) -> Result<Vec<&'a ProfileMod>> {
+        let mut new_versions = HashMap::new();
+        for install in installs {
+            new_versions.insert(install.uuid(), install.mod_id().borrow(thunderstore)?);
+        }
+
+        let mut dropped = HashSet::new();
+        for new in new_versions.values() {
+            if !new.package.is_modpack() {
+                continue;
+            }
+
+            let Some((installed, _)) = self
+                .get_mod_ok(new.package.uuid)
+                .and_then(ProfileMod::as_thunderstore)
+            else {
+                continue; // a new pack, nothing to compare with
+            };
+            let Ok(old) = installed.id.borrow(thunderstore) else {
+                continue; // the installed version is no longer listed
+            };
+            if old.version.uuid == new.version.uuid {
+                continue;
+            }
+
+            let new_pins: HashSet<Uuid> = Self::modpack_pins(*new, thunderstore)
+                .iter()
+                .map(|pin| pin.package.uuid)
+                .collect();
+
+            for pin in Self::modpack_pins(old, thunderstore) {
+                let uuid = pin.package.uuid;
+                if !new_pins.contains(&uuid) && self.has_mod(uuid) {
+                    info!(dropped = %pin.ident(), from = %old.ident(), to = %new.ident(), "modpack drops mod");
+                    dropped.insert(uuid);
+                }
+            }
+        }
+
+        if dropped.is_empty() {
+            return Ok(Vec::new());
+        }
+
+        // Everything the profile still needs after the change: each remaining
+        // mod (at the version it's being changed to, if any), what a modpack
+        // among them pins, and their dependencies.
+        let mut needed = HashSet::new();
+        for profile_mod in &self.mods {
+            let uuid = profile_mod.uuid();
+            if dropped.contains(&uuid) {
+                continue;
+            }
+
+            match new_versions.get(&uuid) {
+                Some(new) => {
+                    if new.package.is_modpack() {
+                        needed.extend(
+                            Self::modpack_pins(*new, thunderstore)
+                                .iter()
+                                .map(|pin| pin.package.uuid),
+                        );
+                    }
+                    needed.extend(
+                        thunderstore
+                            .dependencies(new.dependencies())
+                            .map(|dep| dep.package.uuid),
+                    );
+                }
+                None => {
+                    if let Some((ts_mod, _)) = profile_mod.as_thunderstore()
+                        && let Ok(current) = ts_mod.id.borrow(thunderstore)
+                        && current.package.is_modpack()
+                    {
+                        needed.extend(
+                            Self::modpack_pins(current, thunderstore)
+                                .iter()
+                                .map(|pin| pin.package.uuid),
+                        );
+                    }
+                    needed.extend(
+                        profile_mod
+                            .dependencies(thunderstore)
+                            .map(|dep| dep.package.uuid),
+                    );
+                }
+            }
+        }
+
+        Ok(self
+            .mods
+            .iter()
+            .filter(|profile_mod| {
+                let uuid = profile_mod.uuid();
+                dropped.contains(&uuid) && !needed.contains(&uuid)
+            })
+            .collect())
+    }
+
     fn log_path(&self) -> Result<PathBuf> {
         let mod_loader = &self.game.mod_loader;
         let relative = mod_loader

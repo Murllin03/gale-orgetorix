@@ -40,6 +40,8 @@
 	import { untrack } from 'svelte';
 	import ForeignDownloadDialog from '$lib/components/dialogs/ForeignDownloadDialog.svelte';
 	import { pushInfoToast } from '$lib/toast';
+	import ModpackRemovalsDialog from '$lib/components/dialogs/ModpackRemovalsDialog.svelte';
+	import * as modpackUpdates from '$lib/state/modpackRemovals.svelte';
 
 	const sortOptions: SortBy[] = [
 		'custom',
@@ -225,12 +227,12 @@
 		mod: ProfileMod,
 		opts: { versionUuid?: string; backend?: Backend }
 	) {
-		await api.profile.update.changeModVersion({
+		const changed = await modpackUpdates.changeModVersion({
 			packageUuid: mod.data.uuid,
 			versionUuid: opts.versionUuid ?? mod.data.versionUuid,
 			backend: opts.backend ?? mod.data.backend
 		});
-		await refresh();
+		if (changed) await refresh();
 	}
 
 	function isModpack(mod: ProfileMod) {
@@ -249,8 +251,8 @@
 	}
 
 	async function updateModToLatest(mod: ProfileMod) {
-		await api.profile.update.mods([mod.data.uuid], false);
-		await refresh();
+		const updated = await modpackUpdates.updateMods([mod.data.uuid], false);
+		if (updated) await refresh();
 	}
 
 	async function resumeUpdates(mod: ProfileMod) {
@@ -443,3 +445,5 @@
 	bind:open={foreignDownloadDialogOpen}
 	onConfirm={() => updateModToLatest(selectedMod!)}
 />
+
+<ModpackRemovalsDialog />

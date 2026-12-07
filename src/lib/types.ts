@@ -541,3 +541,10 @@ export type ListItem =
 	  };
 
 export type RgbaColor = [number, number, number, number];
+
+/** A mod a modpack update would remove because the new pack version no longer includes it. */
+export type DroppedMod = {
+	uuid: string;
+	name: string;
+	version: string;
+};
