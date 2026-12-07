@@ -29,7 +29,7 @@
 
 <Dialog bind:open title={m.aboutDialog_title()}>
 	<div class="h-3"></div>
-	<img src="logo.png" alt="Logo" class="float-right size-20" />
+	<img src="orgetorix.png" alt="Orgetorix logo" class="float-right size-20" />
 	<div>
 		<h3 class="text-primary-900 text-xl font-semibold dark:text-white">Gale (Orgetorix build)</h3>
 		<p class="text-primary-600 dark:text-primary-300">

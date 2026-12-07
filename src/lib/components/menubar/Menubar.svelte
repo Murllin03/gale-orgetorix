@@ -473,10 +473,8 @@
 	class:hidden={useNativeMenu.current}
 >
 	<Menubar.Root class="flex items-center py-1">
-		<div
-			class="bg-primary-400/80 mr-2 ml-6 size-5 mask-contain mask-no-repeat"
-			style="mask-image: url('/favicon.png');"
-		></div>
+		<!-- Orgetorix build: the Orgetorix emblem in place of Gale's logo -->
+		<img src="/orgetorix.png" alt="" class="mr-2 ml-6 size-6" draggable="false" />
 
 		{#each submenus as submenu}
 			<MenubarMenu label={submenu.text}>

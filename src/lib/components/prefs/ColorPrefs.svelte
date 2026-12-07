@@ -7,10 +7,10 @@
 <ColorPref
 	label={m.colorPref_title_primary()}
 	setting={primaryColorSetting}
-	initialCustomColor="#6b7280">{m.prefs_appearance_color_primary_content()}</ColorPref
+	initialCustomColor="#5c5550">{m.prefs_appearance_color_primary_content()}</ColorPref
 >
 <ColorPref
 	label={m.colorPref_title_accent()}
 	setting={accentColorSetting}
-	initialCustomColor="#16a34a">{m.prefs_appearance_color_accent_content()}</ColorPref
+	initialCustomColor="#b4552d">{m.prefs_appearance_color_accent_content()}</ColorPref
 >

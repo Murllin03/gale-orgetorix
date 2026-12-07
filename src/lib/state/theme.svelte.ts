@@ -118,10 +118,10 @@ const systemAccentColorPromise = api.prefs.getSystemAccentColor().then((color) =
 
 export const accentColorSetting = new ColorSetting(
 	'accent',
-	{ type: 'default', name: 'green' },
+	{ type: 'default', name: 'copper' }, // Orgetorix build (was green)
 	systemAccentColorPromise
 );
-export const primaryColorSetting = new ColorSetting('primary', { type: 'default', name: 'slate' });
+export const primaryColorSetting = new ColorSetting('primary', { type: 'default', name: 'iron' }); // Orgetorix build (was slate)
 
 const defaultFont = 'Inter';
 

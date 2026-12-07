@@ -75,29 +75,30 @@
 @theme {
 	--font-mono: 'Roboto Mono', monospace;
 
-	--color-primary-50: var(--color-slate-50);
-	--color-primary-100: var(--color-slate-100);
-	--color-primary-200: var(--color-slate-200);
-	--color-primary-300: var(--color-slate-300);
-	--color-primary-400: var(--color-slate-400);
-	--color-primary-500: var(--color-slate-500);
-	--color-primary-600: var(--color-slate-600);
-	--color-primary-700: var(--color-slate-700);
-	--color-primary-800: var(--color-slate-800);
-	--color-primary-900: var(--color-slate-900);
-	--color-primary-950: var(--color-slate-950);
+	/* Orgetorix build: iron and copper, matching the Orgetorix mod icons (same as iron/copper in default-colors.ts) */
+	--color-primary-50: oklch(0.98 0.003 75);
+	--color-primary-100: oklch(0.955 0.006 70);
+	--color-primary-200: oklch(0.91 0.01 65);
+	--color-primary-300: oklch(0.85 0.015 60);
+	--color-primary-400: oklch(0.7 0.02 55);
+	--color-primary-500: oklch(0.56 0.022 52);
+	--color-primary-600: oklch(0.45 0.022 50);
+	--color-primary-700: oklch(0.37 0.02 48);
+	--color-primary-800: oklch(0.28 0.017 46);
+	--color-primary-900: oklch(0.21 0.013 45);
+	--color-primary-950: oklch(0.145 0.01 45);
 
-	--color-accent-50: var(--color-green-50);
-	--color-accent-100: var(--color-green-100);
-	--color-accent-200: var(--color-green-200);
-	--color-accent-300: var(--color-green-300);
-	--color-accent-400: var(--color-green-400);
-	--color-accent-500: var(--color-green-500);
-	--color-accent-600: var(--color-green-600);
-	--color-accent-700: var(--color-green-700);
-	--color-accent-800: var(--color-green-800);
-	--color-accent-900: var(--color-green-900);
-	--color-accent-950: var(--color-green-950);
+	--color-accent-50: oklch(0.97 0.02 60);
+	--color-accent-100: oklch(0.94 0.04 58);
+	--color-accent-200: oklch(0.88 0.08 55);
+	--color-accent-300: oklch(0.8 0.12 52);
+	--color-accent-400: oklch(0.71 0.15 48);
+	--color-accent-500: oklch(0.64 0.16 44);
+	--color-accent-600: oklch(0.56 0.15 41);
+	--color-accent-700: oklch(0.47 0.13 39);
+	--color-accent-800: oklch(0.39 0.1 38);
+	--color-accent-900: oklch(0.32 0.08 37);
+	--color-accent-950: oklch(0.22 0.05 36);
 }
 
 @layer components {

@@ -28,6 +28,8 @@
 	);
 
 	const colorNames = {
+		iron: m.colorPref_color_iron,
+		copper: m.colorPref_color_copper,
 		amber: m.colorPref_color_amber,
 		blue: m.colorPref_color_blue,
 		custom: m.colorPref_color_custom,

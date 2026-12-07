@@ -1,4 +1,32 @@
 export const DEFAULT_COLORS = {
+	// Orgetorix build: the dark forged iron of Orgetorix's mod icons (default primary)
+	iron: {
+		50: 'oklch(0.98 0.003 75)',
+		100: 'oklch(0.955 0.006 70)',
+		200: 'oklch(0.91 0.01 65)',
+		300: 'oklch(0.85 0.015 60)',
+		400: 'oklch(0.7 0.02 55)',
+		500: 'oklch(0.56 0.022 52)',
+		600: 'oklch(0.45 0.022 50)',
+		700: 'oklch(0.37 0.02 48)',
+		800: 'oklch(0.28 0.017 46)',
+		900: 'oklch(0.21 0.013 45)',
+		950: 'oklch(0.145 0.01 45)'
+	},
+	// Orgetorix build: the copper of the Orgetorix PoV icon (default accent)
+	copper: {
+		50: 'oklch(0.97 0.02 60)',
+		100: 'oklch(0.94 0.04 58)',
+		200: 'oklch(0.88 0.08 55)',
+		300: 'oklch(0.8 0.12 52)',
+		400: 'oklch(0.71 0.15 48)',
+		500: 'oklch(0.64 0.16 44)',
+		600: 'oklch(0.56 0.15 41)',
+		700: 'oklch(0.47 0.13 39)',
+		800: 'oklch(0.39 0.1 38)',
+		900: 'oklch(0.32 0.08 37)',
+		950: 'oklch(0.22 0.05 36)'
+	},
 	slate: {
 		50: 'oklch(0.984 0.003 247.858)',
 		100: 'oklch(0.968 0.007 247.896)',
