@@ -3,7 +3,7 @@
 	// outdated, or has mods its server refuses (see orgetorixServer.launchProblems).
 	import Button from '$lib/components/ui/Button.svelte';
 	import Dialog from '$lib/components/ui/Dialog.svelte';
-	import { launchWarning } from '$lib/state/orgetorixServer.svelte';
+	import { describeOffPin, launchWarning } from '$lib/state/orgetorixServer.svelte';
 	import Icon from '@iconify/svelte';
 </script>
 
@@ -32,6 +32,24 @@
 							onclick={() => launchWarning.update(problem.pack)}
 						>
 							Update to {problem.pack.latestVersion}
+						</Button>
+					</div>
+				{/if}
+
+				{#if problem.offPin.length > 0 && !problem.outdated}
+					<div class="mt-1 flex flex-wrap items-center gap-2">
+						<span class="text-red-600 dark:text-red-400">
+							<Icon icon="mdi:close-circle" class="mr-1 inline" />
+							{problem.offPin.length === 1 ? "A mod isn't" : `${problem.offPin.length} mods aren't`}
+							at the version the modpack uses:
+							<b>{problem.offPin.map(describeOffPin).join(', ')}</b>
+						</span>
+						<Button
+							icon="mdi:sync"
+							loading={launchWarning.busy}
+							onclick={() => launchWarning.resync(problem.pack)}
+						>
+							Resync
 						</Button>
 					</div>
 				{/if}

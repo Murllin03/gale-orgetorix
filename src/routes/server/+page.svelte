@@ -87,7 +87,6 @@
 
 	async function refreshCompat() {
 		for (const pack of packs) {
-			if (!pack.server) continue;
 			try {
 				compat[pack.fullName] = await api.orgetorixServer.checkCompat(pack);
 			} catch {
@@ -127,6 +126,19 @@
 			if (await orgServer.updatePack(pack)) {
 				pushInfoToast({ message: `${pack.name} is now on ${pack.latestVersion}.` });
 			}
+			await refresh();
+		} finally {
+			updating = null;
+		}
+	}
+
+	async function resync(pack: PackServer) {
+		updating = pack.fullName;
+		try {
+			const changed = await orgServer.resyncPack(pack);
+			pushInfoToast({
+				message: `Changed ${changed} mod${changed === 1 ? '' : 's'} to match ${pack.name}.`
+			});
 			await refresh();
 		} finally {
 			updating = null;
@@ -250,6 +262,20 @@
 									onclick={() => update(pack)}
 								>
 									Update to {pack.latestVersion}
+								</Button>
+							</div>
+						{/if}
+
+						{#if check && check.offPin.length > 0 && !orgServer.isOutdated(pack)}
+							<div class="flex flex-wrap items-center gap-2">
+								<p class="text-red-600 dark:text-red-400">
+									<Icon icon="mdi:close-circle" class="mr-1 inline" />
+									{check.offPin.length === 1 ? "A mod isn't" : `${check.offPin.length} mods aren't`} at
+									the version the modpack uses:
+									<b>{check.offPin.map(orgServer.describeOffPin).join(', ')}</b>
+								</p>
+								<Button icon="mdi:sync" loading={updating === key} onclick={() => resync(pack)}>
+									Resync
 								</Button>
 							</div>
 						{/if}

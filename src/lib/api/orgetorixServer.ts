@@ -49,6 +49,14 @@ export type Compat = {
 	installedVersion: string | null;
 	targetFound: boolean;
 	extraMods: ExtraMod[];
+	/** The installed pack's mods off the version it pins (installed null: missing). */
+	offPin: OffPin[];
+};
+
+export type OffPin = {
+	name: string;
+	installed: string | null;
+	pinned: string;
 };
 
 export const getPackServers = () => invoke<PackServer[]>('get_pack_servers');

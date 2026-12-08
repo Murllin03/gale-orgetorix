@@ -265,6 +265,18 @@ pub struct Compat {
     target_found: bool,
     /// Enabled mods the modpack doesn't include.
     extra_mods: Vec<ExtraMod>,
+    /// The installed pack's mods that aren't at the version it pins, or are
+    /// missing (optional mods the user removed don't count).
+    off_pin: Vec<OffPin>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OffPin {
+    name: String,
+    /// None if the mod is missing.
+    installed: Option<String>,
+    pinned: String,
 }
 
 #[derive(Serialize)]
@@ -280,11 +292,12 @@ pub struct ExtraMod {
 /// enabled mods the pack doesn't include.
 #[command]
 pub fn check_server_compat(args: CompatArgs, app: AppHandle) -> Result<Compat> {
+    let data_dir = app.lock_prefs().data_dir.to_path_buf();
     let manager = app.lock_manager();
     let thunderstore = app.lock_thunderstore();
     let profile = manager.active_profile();
 
-    Ok(profile.server_compat(&args, &thunderstore))
+    Ok(profile.server_compat(&args, &thunderstore, &data_dir))
 }
 
 fn lower_set(names: &[String]) -> HashSet<String> {
@@ -292,7 +305,12 @@ fn lower_set(names: &[String]) -> HashSet<String> {
 }
 
 impl Profile {
-    fn server_compat(&self, args: &CompatArgs, thunderstore: &Thunderstore) -> Compat {
+    fn server_compat(
+        &self,
+        args: &CompatArgs,
+        thunderstore: &Thunderstore,
+        data_dir: &std::path::Path,
+    ) -> Compat {
         let pack_name = args.modpack.trim().to_lowercase();
 
         let installed_pack = self.thunderstore_mods().find(|(ts_mod, _)| {
@@ -361,10 +379,43 @@ impl Profile {
             })
             .collect();
 
+        // the installed pack's pins: what Resync would bring the profile to
+        let off_pin = installed_pack
+            .and_then(|(ts_mod, _)| ts_mod.id.borrow(thunderstore).ok())
+            .map(|pack| {
+                let optional = Self::modpack_optional(pack, thunderstore, data_dir);
+                Self::modpack_pins(pack, thunderstore)
+                    .into_iter()
+                    .filter_map(|pin| {
+                        let pinned = pin.ident().version().to_owned();
+                        let name = pin.ident().name().replace('_', " ");
+
+                        match self.get_mod_ok(pin.package.uuid) {
+                            None if optional.contains(&pin.package.uuid) => None,
+                            None => Some(OffPin {
+                                name,
+                                installed: None,
+                                pinned,
+                            }),
+                            Some(installed) => {
+                                let (ts_mod, _) = installed.as_thunderstore()?;
+                                (ts_mod.ident != *pin.ident()).then(|| OffPin {
+                                    name,
+                                    installed: Some(ts_mod.ident.version().to_owned()),
+                                    pinned,
+                                })
+                            }
+                        }
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+
         Compat {
             installed_version,
             target_found: target.is_some(),
             extra_mods,
+            off_pin,
         }
     }
 }
