@@ -568,6 +568,39 @@ impl Profile {
             .collect()
     }
 
+    /// Orgetorix build: the optional mods the profile's installed modpacks
+    /// offer that aren't installed, at the versions the packs pin, each with
+    /// the name of the pack offering it.
+    pub fn optional_available<'a>(
+        &self,
+        thunderstore: &'a Thunderstore,
+        data_dir: &Path,
+    ) -> Vec<(BorrowedMod<'a>, String)> {
+        let mut seen = HashSet::new();
+        let mut available = Vec::new();
+
+        let packs = self
+            .thunderstore_mods()
+            .filter_map(|(ts_mod, _)| ts_mod.id.borrow(thunderstore).ok())
+            .filter(|borrowed| borrowed.package.is_modpack());
+
+        for pack in packs {
+            let optional = Self::modpack_optional(pack, thunderstore, data_dir);
+            if optional.is_empty() {
+                continue;
+            }
+
+            for pin in Self::modpack_pins(pack, thunderstore) {
+                let uuid = pin.package.uuid;
+                if optional.contains(&uuid) && !self.has_mod(uuid) && seen.insert(uuid) {
+                    available.push((pin, pack.package.name().to_string()));
+                }
+            }
+        }
+
+        available
+    }
+
     /// The installed mods that a modpack in `installs` stops including: pinned
     /// by the installed version of the pack but not by the version it's being
     /// changed to.
@@ -895,7 +928,9 @@ impl ManagedGame {
 
 impl ModManager {
     pub fn create(data: db::SaveData, prefs: &Prefs, db: &Db) -> Result<Self> {
-        const DEFAULT_GAME_SLUG: &str = "among-us";
+        // Orgetorix build: Valheim only. Profiles of other games stay saved
+        // but out of reach.
+        const VALHEIM_SLUG: &str = "valheim";
 
         let db::SaveData {
             manager,
@@ -903,10 +938,8 @@ impl ModManager {
             profiles,
         } = data;
 
-        let active_game = manager
-            .active_game_slug
-            .and_then(|slug| game::from_slug(&slug))
-            .unwrap_or_else(|| game::from_slug(DEFAULT_GAME_SLUG).unwrap());
+        let _ = manager.active_game_slug;
+        let active_game = game::from_slug(VALHEIM_SLUG).unwrap();
 
         let mut manager = Self {
             active_game,

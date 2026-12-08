@@ -30,8 +30,10 @@
 
 	onMount(async () => {
 		if (await api.state.isFirstRun()) {
-			open = true;
 			prefs = await api.prefs.get();
+			// Orgetorix build: Valheim only, so skip picking a game
+			await onSelectGame();
+			open = true;
 		}
 	});
 
@@ -78,9 +80,7 @@
 			<ImportR2Flow bind:importData bind:this={importFlow} />
 
 			<div class="mt-2 flex gap-1.5">
-				<Button color="primary" class="mr-auto" onclick={() => (stage = 'gameSelect')}
-					>{m.welcomeDialog_button_back()}</Button
-				>
+				<div class="mr-auto"></div>
 				<Button color="primary" onclick={() => (stage = 'settings')}
 					>{m.welcomeDialog_button_skip()}</Button
 				>
@@ -110,12 +110,13 @@
 			</div>
 
 			<div class="mt-3 flex justify-between">
-				<Button
-					color="primary"
-					onclick={() => (stage = importData === null ? 'gameSelect' : 'importProfiles')}
-				>
-					{m.welcomeDialog_button_back()}
-				</Button>
+				{#if importData}
+					<Button color="primary" onclick={() => (stage = 'importProfiles')}>
+						{m.welcomeDialog_button_back()}
+					</Button>
+				{:else}
+					<div></div>
+				{/if}
 				<Button color="accent" onclick={() => (stage = 'end')}
 					>{m.welcomeDialog_button_next()}</Button
 				>

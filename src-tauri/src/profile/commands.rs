@@ -14,7 +14,7 @@ use crate::{
     profile::{FrontendManagedGame, query::FrontendProfileMod},
     state::ManagerExt,
     thunderstore::{
-        Backend, BorrowedMod, FromBackend, ModId, Thunderstore, VersionIdent, cache::MarkdownKind,
+        Backend, BorrowedMod, FromBackend, FrontendMod, ModId, Thunderstore, VersionIdent, cache::MarkdownKind,
         query::QueryModsArgs,
     },
     util::cmd::Result,
@@ -112,6 +112,9 @@ pub fn set_active_game(slug: &str, app: AppHandle) -> Result<()> {
     let mut manager = app.lock_manager();
 
     let game = game::from_slug(slug).ok_or_eyre("unknown game")?;
+    if &*game.slug != "valheim" {
+        return Err(eyre!("this build only manages Valheim").into());
+    }
 
     app.sync_socket().unsubscribe(manager.active_profile());
 
@@ -180,6 +183,15 @@ pub struct ProfileQuery {
     total_mod_count: usize,
     updates: Vec<FrontendAvailableUpdate>,
     unknown_mods: Vec<Dependant>,
+    /// Orgetorix build: optional modpack mods that aren't installed.
+    optional_available: Vec<FrontendOptionalMod>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FrontendOptionalMod {
+    pack_name: String,
+    data: FrontendMod,
 }
 
 #[command]
@@ -193,6 +205,14 @@ pub fn query_profile(args: QueryModsArgs, app: AppHandle) -> Result<ProfileQuery
 
     let optional = profile.optional_mods(&thunderstore, &data_dir);
     let (mods, unknown_mods) = profile.query_mods(&args, &optional, &thunderstore);
+    let optional_available = profile
+        .optional_available(&thunderstore, &data_dir)
+        .into_iter()
+        .map(|(pin, pack_name)| FrontendOptionalMod {
+            pack_name,
+            data: FrontendMod::from(pin),
+        })
+        .collect();
     let total_mod_count = profile.mods.len();
 
     let updates = profile
@@ -227,6 +247,7 @@ pub fn query_profile(args: QueryModsArgs, app: AppHandle) -> Result<ProfileQuery
         total_mod_count,
         updates,
         unknown_mods,
+        optional_available,
     })
 }
 

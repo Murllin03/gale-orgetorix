@@ -11,7 +11,8 @@
 		ListItem,
 		Backend,
 		ProfileMod,
-		ModId
+		ModId,
+		OptionalMod
 	} from '$lib/types';
 	import {
 		isNonReleaseVersion,
@@ -42,6 +43,7 @@
 	import { pushInfoToast } from '$lib/toast';
 	import ModpackRemovalsDialog from '$lib/components/dialogs/ModpackRemovalsDialog.svelte';
 	import * as modpackUpdates from '$lib/state/modpackRemovals.svelte';
+	import OptionalModsPanel from '$lib/components/mod-list/OptionalModsPanel.svelte';
 
 	const sortOptions: SortBy[] = [
 		'custom',
@@ -130,6 +132,13 @@
 	let items: ListItem[] = $state([]);
 	let totalModCount = $state(0);
 	let unknownMods: Dependant[] = $state([]);
+	// Orgetorix build: optional modpack mods get their own section, so the
+	// main list only holds required ones
+	let optionalInstalled: ProfileMod[] = $state([]);
+	let optionalAvailable: OptionalMod[] = $state([]);
+	// uuids of every listed mod in display order, optional ones included,
+	// so reordering the main list can step over the optional mods it hides
+	let fullOrder: string[] = [];
 	// map from package uuids to updates
 	let updates: Map<string, AvailableUpdate> = $state(new Map());
 
@@ -166,7 +175,10 @@
 			);
 
 			mods = result.mods;
-			items = result.mods.map((mod) => ({ type: 'mod', mod }));
+			items = result.mods.filter((mod) => !mod.optional).map((mod) => ({ type: 'mod', mod }));
+			optionalInstalled = result.mods.filter((mod) => mod.optional);
+			optionalAvailable = filterAvailable(result.optionalAvailable ?? []);
+			fullOrder = result.mods.map((mod) => mod.data.uuid);
 			totalModCount = result.totalModCount;
 			unknownMods = result.unknownMods;
 			updates = updateMap;
@@ -266,10 +278,49 @@
 		});
 	}
 
+	function filterAvailable(available: OptionalMod[]) {
+		const term = profileQuery.current.searchTerm.trim().toLowerCase();
+		if (term === '') return available;
+
+		return available.filter(
+			(mod) =>
+				mod.data.name.toLowerCase().includes(term) ||
+				(mod.data.author?.toLowerCase().includes(term) ?? false)
+		);
+	}
+
+	async function addOptional(mod: OptionalMod) {
+		await api.profile.install.mod({
+			packageUuid: mod.data.uuid,
+			versionUuid: mod.data.versionUuid,
+			backend: mod.data.backend
+		});
+		await refresh();
+	}
+
+	function selectMod(mod: ProfileMod) {
+		if (selectedMod?.data.uuid === mod.data.uuid) {
+			selectedMod = null;
+		} else {
+			selectedMod = mod;
+		}
+	}
+
 	async function onmove(item: ListItem, fromIndex: number, toIndex: number) {
 		if (item.type !== 'mod') return;
 
-		let delta = toIndex - fromIndex;
+		// `items` (already rearranged) hides optional mods, so measure the move
+		// in the full order: the mod takes the place of the neighbour it passed
+		const uuid = item.mod.data.uuid;
+		const passed = items[toIndex + (toIndex > fromIndex ? -1 : 1)];
+		const from = fullOrder.indexOf(uuid);
+		const to = passed?.type === 'mod' ? fullOrder.indexOf(passed.mod.data.uuid) : -1;
+
+		let delta = from !== -1 && to !== -1 ? to - from : toIndex - fromIndex;
+		if (from !== -1 && to !== -1) {
+			fullOrder.splice(from, 1);
+			fullOrder.splice(to, 0, uuid);
+		}
 
 		if (profileQuery.current.sortOrder === 'descending') {
 			delta *= -1; // list is reversed
@@ -315,7 +366,7 @@
 			/>
 		{/if}
 
-		{#if mods.length === 0 && hasRefreshed}
+		{#if mods.length === 0 && optionalAvailable.length === 0 && hasRefreshed}
 			{#if totalModCount === 0}
 				<HelpCard icon="ph:ghost" title={m.page_modList_noMods_1()}>
 					<a
@@ -344,16 +395,22 @@
 						update={updates.get(mod.data.uuid)}
 						selected={selectedMod?.data.uuid === mod.data.uuid}
 						ontoggle={(newState) => toggleMod(mod, newState)}
-						onclick={() => {
-							if (selectedMod?.data.uuid === mod.data.uuid) {
-								selectedMod = null;
-							} else {
-								selectedMod = mod;
-							}
-						}}
+						onclick={() => selectMod(mod)}
 					/>
 				{/snippet}
 			</ReorderableList>
+
+			<OptionalModsPanel
+				installed={optionalInstalled}
+				available={optionalAvailable}
+				{locked}
+				{contextItems}
+				{updates}
+				selectedUuid={selectedMod?.data.uuid ?? null}
+				ontoggle={toggleMod}
+				onselect={selectMod}
+				onadd={addOptional}
+			/>
 		{/if}
 	</div>
 
