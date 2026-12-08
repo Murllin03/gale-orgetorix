@@ -51,8 +51,8 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_KEY_PASSWORD }}
         with:
           tagName: __VERSION__
-          releaseName: 'Modpack Edition for Gale __VERSION__'
-          releaseBody: 'Unofficial edition of Gale made for modpack players: **updating a modpack updates all of the mods in it** to the versions the pack lists, Resync with modpack undoes mods you changed by accident, packs can mark mods optional, and a warning before launch catches an outdated pack. Installs next to official Gale as its own app and offers to copy your Gale profiles on first launch. Download `Modpack-Edition-for-Gale-Setup.exe` below and run it (if SmartScreen warns: More info → Run anyway). Existing installs update in the app. See the README for details.'
+          releaseName: 'Gale: Modpack Edition __VERSION__'
+          releaseBody: 'Unofficial edition of Gale made for modpack players: **updating a modpack updates all of the mods in it** to the versions the pack lists, Resync with modpack undoes mods you changed by accident, packs can mark mods optional, and a warning before launch catches an outdated pack. Installs next to official Gale as its own app and offers to copy your Gale profiles on first launch. Download `Gale-Modpack-Edition-Setup.exe` below and run it (if SmartScreen warns: More info → Run anyway). Existing installs update in the app. See the README for details.'
           releaseDraft: false
           prerelease: false
           includeUpdaterJson: true
@@ -60,7 +60,7 @@ jobs:
 
       # Publicly records that this installer was built here, from this commit, by
       # this workflow. Anyone can check a downloaded installer with:
-      #   gh attestation verify Modpack-Edition-for-Gale-Setup.exe --repo <owner>/<repo>
+      #   gh attestation verify Gale-Modpack-Edition-Setup.exe --repo <owner>/<repo>
       # The fixed-name copy below has the same bytes, so it is covered too.
       - name: Attest build provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
@@ -69,7 +69,7 @@ jobs:
 
       # A copy under a name that never changes, so this link always downloads
       # the newest installer:
-      # https://github.com/<owner>/<repo>/releases/latest/download/Modpack-Edition-for-Gale-Setup.exe
+      # https://github.com/<owner>/<repo>/releases/latest/download/Gale-Modpack-Edition-Setup.exe
       - name: Upload installer under a fixed name
         shell: pwsh
         env:
@@ -77,5 +77,5 @@ jobs:
         run: |
           $exe = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
           if (-not $exe) { throw 'Installer not found.' }
-          Copy-Item $exe.FullName Modpack-Edition-for-Gale-Setup.exe
-          gh release upload '${{ steps.tauri.outputs.appVersion }}' Modpack-Edition-for-Gale-Setup.exe --clobber --repo '${{ github.repository }}'
+          Copy-Item $exe.FullName Gale-Modpack-Edition-Setup.exe
+          gh release upload '${{ steps.tauri.outputs.appVersion }}' Gale-Modpack-Edition-Setup.exe --clobber --repo '${{ github.repository }}'

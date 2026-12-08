@@ -1,4 +1,4 @@
-# Modpack Edition for Gale
+# Gale: Modpack Edition
 
 An **unofficial** edition of [Gale](https://github.com/Kesomannen/gale) by Kesomannen, made for people who play modpacks. It works with every game Gale supports. It is not made or supported by Gale's developer: please report problems with it [here](https://github.com/Murllin03/modpack-edition-for-gale/issues), not to Gale.
 
@@ -29,18 +29,18 @@ Both extras are plain keys in the pack's manifest.json, which other mod managers
 
 ## Install
 
-1. **[Download the installer](https://github.com/Murllin03/modpack-edition-for-gale/releases/latest/download/Modpack-Edition-for-Gale-Setup.exe)** (always the newest version; also on the [releases page](https://github.com/Murllin03/modpack-edition-for-gale/releases/latest)).
+1. **[Download the installer](https://github.com/Murllin03/modpack-edition-for-gale/releases/latest/download/Gale-Modpack-Edition-Setup.exe)** (always the newest version; also on the [releases page](https://github.com/Murllin03/modpack-edition-for-gale/releases/latest)).
 2. Run it. Windows SmartScreen may warn that the installer is unrecognised (it isn't code-signed, and it's new): click *More info* → *Run anyway*. You only see this once; later updates install from inside the app.
-3. Open **Modpack Edition for Gale** from the Start menu. The first time, it offers to copy your profiles, mods and settings from official Gale. A progress window shows while it copies; it takes a few seconds and uses almost no extra disk space (large mod files are shared, settings files are copied), and official Gale's data isn't changed. Or start empty and install your modpack again.
+3. Open **Gale - Modpack Edition** from the Start menu. The first time, it offers to copy your profiles, mods and settings from official Gale. A progress window shows while it copies; it takes a few seconds and uses almost no extra disk space (large mod files are shared, settings files are copied), and official Gale's data isn't changed. Or start empty and install your modpack again.
 
-It installs to its own folder with its own data (`%APPDATA%\com.modpackedition.gale`), so it never changes official Gale or its profiles. Both apps answer the *Install with Mod Manager* buttons on Thunderstore and Hexium; whichever you opened last handles them. To remove it, uninstall *Modpack Edition for Gale* in Windows settings.
+It installs to its own folder with its own data (`%APPDATA%\com.modpackedition.gale`), so it never changes official Gale or its profiles. Both apps answer the *Install with Mod Manager* buttons on Thunderstore and Hexium; whichever you opened last handles them. To remove it, uninstall *Gale: Modpack Edition* in Windows settings.
 
 It updates itself, from [this repository's releases](https://github.com/Murllin03/modpack-edition-for-gale/releases), within a day of each new official Gale release.
 
 **Checking the download (optional).** Every installer is built by GitHub Actions from the public source in this repository, and GitHub publicly records which commit and workflow produced it (a *build provenance attestation*). With the [GitHub CLI](https://cli.github.com) installed, you can check a downloaded installer:
 
 ```
-gh attestation verify Modpack-Edition-for-Gale-Setup.exe --repo Murllin03/modpack-edition-for-gale
+gh attestation verify Gale-Modpack-Edition-Setup.exe --repo Murllin03/modpack-edition-for-gale
 ```
 
 If it was built here, this prints the commit and workflow it came from; a tampered or foreign file fails.

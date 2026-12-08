@@ -14,13 +14,15 @@
 		ontoggle?: (newState: boolean) => void;
 		onclick?: MouseEventHandler<HTMLDivElement>;
 		update?: AvailableUpdate;
+		packRole?: 'main' | 'sub';
 	};
 
-	let { mod, index, selected, contextItems, locked, ontoggle, onclick, update }: Props = $props();
+	let { mod, index, selected, contextItems, locked, ontoggle, onclick, update, packRole }: Props =
+		$props();
 </script>
 
 <ModItemContext uuid={mod.data.uuid} {mod} {locked} {contextItems}>
-	<ProfileModListItemNoContext {mod} {selected} {index} {onclick} {update}>
+	<ProfileModListItemNoContext {mod} {selected} {index} {onclick} {update} {packRole}>
 		{#snippet trailing()}
 			<!-- svelte-ignore a11y_click_events_have_key_events -->
 			<!-- svelte-ignore a11y_no_static_element_interactions -->

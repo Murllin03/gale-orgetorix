@@ -1,5 +1,5 @@
 {
-	"productName": "Modpack Edition for Gale",
+	"productName": "Gale - Modpack Edition",
 	"version": "1.24.0-modpack.1",
 	"identifier": "com.modpackedition.gale",
 	"build": {
@@ -15,7 +15,7 @@
 		"targets": ["nsis"],
 		"externalBin": [],
 		"createUpdaterArtifacts": true,
-		"shortDescription": "Modpack Edition for Gale: unofficial Gale with exact modpack updates",
+		"shortDescription": "Gale: Modpack Edition, unofficial Gale with exact modpack updates",
 		"longDescription": "",
 		"icon": [
 			"icons/32x32.png",
@@ -70,7 +70,7 @@
 				"fullscreen": false,
 				"transparent": false,
 				"resizable": true,
-				"title": "Modpack Edition for Gale",
+				"title": "Gale: Modpack Edition",
 				"width": 900,
 				"height": 700,
 				"minWidth": 800,

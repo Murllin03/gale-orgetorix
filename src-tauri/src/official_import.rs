@@ -77,7 +77,7 @@ pub fn offer(app: &AppHandle) {
             show(
                 app,
                 format!(
-                    "Couldn't copy your profiles from Gale, so Modpack Edition for Gale \
+                    "Couldn't copy your profiles from Gale, so Gale: Modpack Edition \
                      will start without them. Official Gale's data wasn't changed.\n\n{err:#}"
                 ),
             );
@@ -91,7 +91,7 @@ fn ask(app: &AppHandle) -> bool {
     let result = app
         .dialog()
         .message(
-            "Modpack Edition for Gale keeps its own profiles, separate from official Gale, \
+            "Gale: Modpack Edition keeps its own profiles, separate from official Gale, \
              so the two never get in each other's way.\n\n\
              Copy your profiles, mods and settings from Gale now? It takes a few seconds \
              and uses almost no extra disk space. Official Gale's data isn't changed.\n\n\
@@ -117,7 +117,7 @@ fn show(app: &AppHandle, message: String) {
 
     app.dialog()
         .message(message)
-        .title("Modpack Edition for Gale")
+        .title("Gale: Modpack Edition")
         .blocking_show();
 }
 
@@ -174,7 +174,7 @@ fn copy_into(
             .context("failed to read Gale's database version")?;
         ensure!(
             version <= db::latest_schema_version(),
-            "official Gale is newer than this build. Update Modpack Edition for Gale \
+            "official Gale is newer than this build. Update Gale: Modpack Edition \
              (it updates itself within a day of a new Gale release), then restart it."
         );
 
@@ -210,7 +210,7 @@ fn copy_into(
             let dir = old_data_dir.with_file_name(name);
             ensure!(
                 !dir.exists(),
-                "{} already exists. Move or delete it, then restart Modpack Edition for Gale.",
+                "{} already exists. Move or delete it, then restart Gale: Modpack Edition.",
                 dir.display()
             );
             dir
@@ -380,7 +380,7 @@ impl Progress {
 
             CoCreateInstance::<_, IProgressDialog>(&CLSID_ProgressDialog, None, CLSCTX_INPROC_SERVER)
                 .and_then(|dialog| {
-                    dialog.SetTitle(&HSTRING::from("Modpack Edition for Gale"))?;
+                    dialog.SetTitle(&HSTRING::from("Gale: Modpack Edition"))?;
                     dialog.SetLine(
                         1,
                         &HSTRING::from("Copying your profiles from Gale"),

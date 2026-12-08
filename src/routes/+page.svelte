@@ -138,6 +138,7 @@
 	// uuids of every listed mod in display order, optional ones included,
 	// so reordering the main list can step over the optional mods it hides
 	let fullOrder: string[] = [];
+	let packOrder: string[] = $state([]);
 	// map from package uuids to updates
 	let updates: Map<string, AvailableUpdate> = $state(new Map());
 
@@ -178,6 +179,7 @@
 			// versions win where packs share a mod), whatever the sort
 			const required = result.mods.filter((mod) => !mod.optional);
 			const priority = result.modpackOrder ?? [];
+			packOrder = priority;
 			const rank = (mod: ProfileMod) => {
 				const index = priority.indexOf(mod.data.uuid);
 				return index === -1 ? priority.length : index;
@@ -259,6 +261,14 @@
 		if (changed) await refresh();
 	}
 
+	// Modpack Edition: the first pack in priority order is the main one; nested
+	// packs (inside another pack) get no label
+	function packRole(mod: ProfileMod): 'main' | 'sub' | undefined {
+		const index = packOrder.indexOf(mod.data.uuid);
+		if (index === -1) return undefined;
+		return index === 0 ? 'main' : 'sub';
+	}
+
 	function isModpack(mod: ProfileMod) {
 		return mod.data.categories?.some((c) => c === 'Modpacks' || c === 'Modpack') ?? false;
 	}
@@ -325,6 +335,13 @@
 
 	async function moveIn(list: ListItem[], item: ListItem, fromIndex: number, toIndex: number) {
 		if (item.type !== 'mod') return;
+
+		// packs head the list in priority order, so a dragged pack may change the main one
+		if (packOrder.includes(item.mod.data.uuid)) {
+			packOrder = list.flatMap((entry) =>
+				entry.type === 'mod' && packOrder.includes(entry.mod.data.uuid) ? [entry.mod.data.uuid] : []
+			);
+		}
 
 		// `list` (already rearranged) shows only some of the mods, in its own
 		// order, so measure the move in the profile's order: the mod takes the
@@ -411,6 +428,7 @@
 						{locked}
 						{contextItems}
 						update={updates.get(mod.data.uuid)}
+						packRole={packRole(mod)}
 						selected={selectedMod?.data.uuid === mod.data.uuid}
 						ontoggle={(newState) => toggleMod(mod, newState)}
 						onclick={() => selectMod(mod)}

@@ -15,6 +15,8 @@
 		leading?: Snippet;
 		trailing?: Snippet;
 		update?: AvailableUpdate;
+		/** Modpack Edition: the main (first) modpack or one below it */
+		packRole?: 'main' | 'sub';
 	};
 
 	let {
@@ -25,7 +27,8 @@
 		onclick,
 		leading,
 		trailing,
-		update
+		update,
+		packRole
 	}: Props = $props();
 </script>
 
@@ -49,6 +52,21 @@
 >
 	{#if leading}
 		{@render leading()}
+	{:else if packRole}
+		<!-- Modpack Edition: which pack decides shared mods -->
+		<div
+			class={[
+				'mr-2 flex h-12 w-5 rotate-180 items-center justify-center rounded-md text-[10px] leading-none font-semibold tracking-wider uppercase [writing-mode:vertical-rl]',
+				packRole === 'main'
+					? 'bg-accent-600 dark:bg-accent-700 text-white'
+					: 'border-primary-400 text-primary-500 dark:border-primary-500 dark:text-primary-400 border'
+			]}
+			title={packRole === 'main'
+				? 'Main modpack: where packs include the same mod, this pack decides its version.'
+				: 'Sub modpack: the main modpack decides the version of mods both include. Drag this pack to the top to make it the main one.'}
+		>
+			{packRole === 'main' ? 'Main' : 'Sub'}
+		</div>
 	{:else}
 		<div></div>
 	{/if}

@@ -1,4 +1,4 @@
-# Releases Modpack Edition for Gale.
+# Releases Gale: Modpack Edition.
 #
 #   .\release.ps1 -Check        # is there a newer official Gale release?
 #   .\release.ps1               # publish: moves the patches onto the newest Gale
