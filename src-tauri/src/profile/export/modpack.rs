@@ -85,6 +85,11 @@ pub struct ModpackArgs {
     pub include_files: HashMap<PathBuf, bool>,
     #[serde(default)]
     pub backend: Backend,
+    /// Modpack Edition: `Owner-Name` of packed mods that players may leave
+    /// out, written to the manifest as `optional_dependencies` (see
+    /// [`crate::profile::optional`]).
+    #[serde(default)]
+    pub optional_mods: Vec<String>,
 }
 
 impl Profile {
@@ -118,6 +123,8 @@ impl Profile {
         let version_number =
             semver::Version::parse(&args.version_number).context("invalid version number")?;
 
+        let optional = optional_in(&args.optional_mods, &deps);
+
         let manifest = PackageManifest {
             name: args.name.clone(),
             description: args.description.clone(),
@@ -127,6 +134,15 @@ impl Profile {
             author: None,
             version_number,
         };
+
+        // Modpack Edition: the optional list goes next to `dependencies`
+        let mut manifest = serde_json::to_value(&manifest)?;
+        if !optional.is_empty() {
+            manifest
+                .as_object_mut()
+                .ok_or_eyre("manifest isn't an object")?
+                .insert("optional_dependencies".to_owned(), optional.into());
+        }
 
         let mut zip = ZipWriter::new(writer);
 
@@ -160,6 +176,20 @@ impl Profile {
 
         Ok(())
     }
+}
+
+/// The entries of `optional` that name a packed mod, as `Owner-Name` in the
+/// packed mod's own spelling. Mods no longer in the pack are left out.
+fn optional_in(optional: &[String], deps: &[crate::thunderstore::VersionIdent]) -> Vec<String> {
+    deps.iter()
+        .map(|dep| dep.full_name())
+        .filter(|full_name| {
+            optional
+                .iter()
+                .any(|name| name.eq_ignore_ascii_case(full_name))
+        })
+        .map(str::to_owned)
+        .collect()
 }
 
 fn write_icon<W>(path: &Path, zip: &mut ZipWriter<W>) -> Result<()>
@@ -438,5 +468,26 @@ impl ReqwestResponseExt for reqwest::Response {
 
     fn map_auth_err(self) -> eyre::Result<reqwest::Response> {
         self.map_auth_err_with(|_| None)
+    }
+}
+
+#[cfg(test)]
+mod optional_tests {
+    use super::*;
+    use crate::thunderstore::VersionIdent;
+
+    #[test]
+    fn keeps_only_packed_mods() {
+        let deps = [
+            VersionIdent::new("Azumatt", "Where_You_At", "1.1.0"),
+            VersionIdent::new("MSchmoecker", "VNEI", "0.17.6"),
+        ];
+        let optional = [
+            "mschmoecker-vnei".to_owned(),
+            "Someone-RemovedMod".to_owned(),
+        ];
+
+        assert_eq!(optional_in(&optional, &deps), ["MSchmoecker-VNEI"]);
+        assert!(optional_in(&[], &deps).is_empty());
     }
 }

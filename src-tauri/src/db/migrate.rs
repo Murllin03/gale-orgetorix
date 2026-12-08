@@ -261,6 +261,7 @@ impl From<legacy::ModpackArgs> for ModpackArgs {
             include_disabled: legacy.include_disabled,
             include_files: legacy.include_files,
             backend: Backend::Thunderstore,
+            optional_mods: Vec::new(),
         }
     }
 }

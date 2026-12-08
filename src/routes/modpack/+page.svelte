@@ -10,7 +10,7 @@
 	import ApiKeyDialog from '$lib/components/dialogs/ApiKeyDialog.svelte';
 
 	import * as api from '$lib/api';
-	import { Backend, type ModpackArgs, type UploadSubmissionResult } from '$lib/types';
+	import { Backend, type ModpackArgs, type PackMod, type UploadSubmissionResult } from '$lib/types';
 	import { open } from '@tauri-apps/plugin-dialog';
 
 	import Dialog from '$lib/components/ui/Dialog.svelte';
@@ -46,6 +46,39 @@
 	let doneDialogOpen = $state(false);
 	let uploadResult: UploadSubmissionResult = $state({});
 	let loading: string | null = $state(null);
+
+	// Modpack Edition: mods players may leave out (`Owner-Name`, any case)
+	let optionalMods: string[] = $state([]);
+	let packMods: PackMod[] = $state([]);
+	let optionalSearch = $state('');
+
+	const isOptional = (mod: PackMod) =>
+		optionalMods.some((name) => name.toLowerCase() === mod.fullName.toLowerCase());
+
+	// the mods that go in the pack, like the export itself decides
+	let packedMods = $derived(
+		packMods
+			.filter((mod) => includeDisabled || mod.enabled)
+			.sort((a, b) => a.name.localeCompare(b.name))
+	);
+
+	let shownPackedMods = $derived.by(() => {
+		const search = optionalSearch.toLowerCase();
+		if (search.length === 0) return packedMods;
+
+		return packedMods.filter(
+			(mod) =>
+				mod.name.toLowerCase().includes(search) || mod.fullName.toLowerCase().includes(search)
+		);
+	});
+
+	let optionalCount = $derived(packedMods.filter(isOptional).length);
+
+	function setOptional(mod: PackMod, optional: boolean) {
+		const rest = optionalMods.filter((name) => name.toLowerCase() !== mod.fullName.toLowerCase());
+		optionalMods = optional ? [...rest, mod.fullName] : rest;
+		saveArgs();
+	}
 
 	let includeFiles = $state(new SvelteMap<string, boolean>());
 	let includedFileCount = $state(0);
@@ -99,6 +132,8 @@
 		includeDisabled = args.includeDisabled;
 		includeFiles = new SvelteMap(Object.entries(args.includeFileMap));
 		backend = args.backend;
+		optionalMods = args.optionalMods ?? [];
+		packMods = info.mods;
 		hexiumExclusive = info.hexiumExclusive;
 
 		loading = null;
@@ -192,7 +227,8 @@
 			includeDisabled,
 			includeFileMap: includeFiles,
 			categories: selectedCategories,
-			backend
+			backend,
+			optionalMods
 		};
 	}
 
@@ -403,6 +439,41 @@
 				<Markdown class="mt-1 px-4" source={changelog} />
 				<div class="dark:bg-primary-500 bg-primary-300 mt-4 h-0.5"></div>
 			</details>
+		</FormField>
+
+		<!-- Modpack Edition: the manifest's optional_dependencies -->
+		<FormField
+			label="Optional mods ({optionalCount}/{packedMods.length})"
+			description="Mods players may leave out. They're still installed with the pack, but shown in their own section, where players can remove them; a removed one stays out when the pack updates. Other mod managers install them as usual."
+		>
+			<InputField bind:value={optionalSearch} class="mt-2 w-full" placeholder="Filter mods..." />
+
+			<div
+				class="border-primary-300 dark:border-primary-600 mt-2 max-h-72 overflow-y-auto rounded-lg border"
+			>
+				{#each shownPackedMods as mod (mod.fullName)}
+					<div
+						class="hover:bg-primary-100 dark:hover:bg-primary-800 flex items-center gap-2 px-3 py-1.5"
+					>
+						<div class="min-w-0 grow">
+							<div class="text-primary-800 dark:text-primary-100 truncate">{mod.name}</div>
+							<div class="text-primary-500 dark:text-primary-400 truncate text-xs">
+								{mod.fullName}
+							</div>
+						</div>
+
+						<Checkbox
+							size="sm"
+							checked={isOptional(mod)}
+							onCheckedChange={(value) => setOptional(mod, value)}
+						/>
+					</div>
+				{:else}
+					<div class="text-primary-500 dark:text-primary-400 px-3 py-2 text-sm">
+						{packedMods.length === 0 ? 'No mods in this profile.' : 'No mods match.'}
+					</div>
+				{/each}
+			</div>
 		</FormField>
 
 		<FormField

@@ -72,6 +72,17 @@ pub async fn export_file(dir: PathBuf, app: AppHandle) -> Result<()> {
 pub struct ModpackInfo {
     args: ModpackArgs,
     hexium_exclusive: bool,
+    /// Modpack Edition: the profile's mods, for marking some optional.
+    mods: Vec<PackModInfo>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PackModInfo {
+    /// `Owner-Name`
+    full_name: String,
+    name: String,
+    enabled: bool,
 }
 
 #[command]
@@ -83,9 +94,19 @@ pub fn get_pack_args(app: AppHandle) -> Result<Option<ModpackInfo>> {
 
     let hexium_exclusive = modpack::refresh_args(profile, &app.lock_thunderstore(), game);
 
+    let mods = profile
+        .thunderstore_mods()
+        .map(|(ts_mod, enabled)| PackModInfo {
+            full_name: ts_mod.ident.full_name().to_owned(),
+            name: ts_mod.ident.name().replace('_', " "),
+            enabled,
+        })
+        .collect::<Vec<_>>();
+
     Ok(profile.modpack.clone().map(|args| ModpackInfo {
         args,
         hexium_exclusive,
+        mods,
     }))
 }
 

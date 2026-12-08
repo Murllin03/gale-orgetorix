@@ -24,7 +24,7 @@ Both extras are plain keys in the pack's manifest.json, which other mod managers
 "server": { "name": "My Server", "address": "203.0.113.5:2456" }
 ```
 
-`optional_dependencies` lists mods (as `Owner-Name`, each also kept in `dependencies`) that players may leave out. The `server` object is described in [docs/modpack-server.md](docs/modpack-server.md).
+`optional_dependencies` lists mods (as `Owner-Name`, each also kept in `dependencies`) that players may leave out. You don't have to edit it by hand: on the app's **Modpack** page, tick the mods under *Optional mods*, and both *Export* and *Upload* write the list. Hexium keeps the key in the packages it serves (tested); Thunderstore hasn't been tested yet. The `server` object is described in [docs/modpack-server.md](docs/modpack-server.md).
 
 ## Install
 

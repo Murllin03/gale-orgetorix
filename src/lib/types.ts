@@ -247,11 +247,22 @@ export type ModpackArgs = {
 	includeDisabled: boolean;
 	includeFileMap: Map<string, boolean>;
 	backend: Backend;
+	/** Modpack Edition: `Owner-Name` of packed mods players may leave out. */
+	optionalMods: string[];
+};
+
+/** Modpack Edition: one of the profile's mods, for marking it optional. */
+export type PackMod = {
+	/** `Owner-Name` */
+	fullName: string;
+	name: string;
+	enabled: boolean;
 };
 
 export type ModpackInfo = {
 	args: ModpackArgs;
 	hexiumExclusive: boolean;
+	mods: PackMod[];
 };
 
 export type ExportFile = {
