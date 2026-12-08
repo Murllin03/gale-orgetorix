@@ -41,7 +41,6 @@
 	import { untrack } from 'svelte';
 	import ForeignDownloadDialog from '$lib/components/dialogs/ForeignDownloadDialog.svelte';
 	import { pushInfoToast } from '$lib/toast';
-	import ModpackRemovalsDialog from '$lib/components/dialogs/ModpackRemovalsDialog.svelte';
 	import * as modpackUpdates from '$lib/state/modpackRemovals.svelte';
 	import OptionalModsPanel from '$lib/components/mod-list/OptionalModsPanel.svelte';
 
@@ -517,5 +516,3 @@
 	bind:open={foreignDownloadDialogOpen}
 	onConfirm={() => updateModToLatest(selectedMod!)}
 />
-
-<ModpackRemovalsDialog />

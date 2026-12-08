@@ -18,6 +18,8 @@
 	import type { ProfileInfo, ManagedGameInfo } from '$lib/types';
 	import { refreshLanguage } from '$lib/i18n';
 	import MissingProfilesDialog from '$lib/components/dialogs/MissingProfilesDialog.svelte';
+	import ModpackRemovalsDialog from '$lib/components/dialogs/ModpackRemovalsDialog.svelte';
+	import ServerLaunchWarning from '$lib/components/dialogs/ServerLaunchWarning.svelte';
 
 	type Props = {
 		children?: Snippet;
@@ -78,6 +80,9 @@
 	</main>
 
 	<InstallModDialog />
+	<!-- Orgetorix build: mounted here so any page (and the launch button) can use them -->
+	<ModpackRemovalsDialog />
+	<ServerLaunchWarning />
 	<WelcomeDialog />
 	<MissingProfilesDialog />
 </Tooltip.Provider>

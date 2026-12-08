@@ -14,6 +14,7 @@
 	import { type ContextItem } from '$lib/types';
 	import { PersistedState } from '$lib/state/persisted-state.svelte';
 	import DedicatedServerDialog from '$lib/components/dialogs/DedicatedServerDialog.svelte';
+	import { launchProblems, launchWarning } from '$lib/state/orgetorixServer.svelte';
 
 	type Mode = 'vanilla' | 'modded' | 'server';
 
@@ -73,6 +74,12 @@
 		if (await api.profile.install.hasPendingInstallations()) {
 			await message(m.toolBar_launchGame_message());
 			return;
+		}
+
+		// Orgetorix build: warn if the profile doesn't match a server in the feed
+		if (mode.current === 'modded') {
+			const problems = await launchProblems();
+			if (problems.length > 0 && !(await launchWarning.ask(problems))) return;
 		}
 
 		const prefs = await api.prefs.get();

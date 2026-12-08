@@ -7,12 +7,10 @@
 	import Button from '$lib/components/ui/Button.svelte';
 	import InputField from '$lib/components/ui/InputField.svelte';
 	import Link from '$lib/components/ui/Link.svelte';
-	import ModpackRemovalsDialog from '$lib/components/dialogs/ModpackRemovalsDialog.svelte';
-	import { PersistedState } from '$lib/state/persisted-state.svelte';
+	import * as orgServer from '$lib/state/orgetorixServer.svelte';
 	import profiles from '$lib/state/profile.svelte';
-	import * as modpackUpdates from '$lib/state/modpackRemovals.svelte';
+	import { feedSource } from '$lib/state/orgetorixServer.svelte';
 	import { pushInfoToast } from '$lib/toast';
-	import type { ProfileMod } from '$lib/types';
 	import Icon from '@iconify/svelte';
 	import { untrack } from 'svelte';
 
@@ -21,8 +19,6 @@
 		| { state: 'online'; status: ServerStatus }
 		| { state: 'offline'; error: string };
 
-	const feedSource = new PersistedState('orgetorixServerFeed', '');
-
 	let sourceInput = $state(feedSource.current);
 	let feed: ServerFeed | null = $state(null);
 	let feedError: string | null = $state(null);
@@ -30,24 +26,13 @@
 
 	let live: Record<number, LiveStatus> = $state({});
 	let compat: Record<number, Compat | null> = $state({});
-	let packMods: Record<number, ProfileMod | null> = $state({});
 	let switching: number | null = $state(null);
 
 	async function loadFeed() {
-		const source = feedSource.current.trim();
-		if (source === '') {
-			feed = null;
-			return;
-		}
-
 		loading = true;
 		feedError = null;
 		try {
-			const result = await api.orgetorixServer.fetchFeed(source);
-			if (!Array.isArray(result?.servers)) {
-				throw 'The feed has no "servers" list.';
-			}
-			feed = result;
+			feed = await orgServer.fetchFeed();
 		} catch (err) {
 			feed = null;
 			feedError = typeof err === 'string' ? err : 'Could not load the server feed.';
@@ -82,29 +67,11 @@
 	async function refreshCompat() {
 		if (!feed) return;
 
-		const result = await api.profile.query({
-			searchTerm: '',
-			includeCategories: [],
-			excludeCategories: [],
-			includeNsfw: true,
-			includeDeprecated: true,
-			includeEnabled: true,
-			includeDisabled: true,
-			sortBy: 'custom',
-			sortOrder: 'ascending',
-			maxCount: null
-		});
-
 		for (const [i, server] of feed.servers.entries()) {
 			if (!server.modpack) {
 				compat[i] = null;
 				continue;
 			}
-
-			const wanted = server.modpack.trim().toLowerCase();
-			packMods[i] =
-				result.mods.find((mod) => `${mod.data.author}-${mod.data.name}`.toLowerCase() === wanted) ??
-				null;
 
 			try {
 				compat[i] = await api.orgetorixServer.checkCompat(server);
@@ -115,20 +82,11 @@
 	}
 
 	async function switchVersion(i: number, server: FeedServer) {
-		const pack = packMods[i];
-		const version = pack?.data.versions.find((v) => v.name === server.modpackVersion);
-		if (!pack || !version) return;
-
 		switching = i;
 		try {
-			const changed = await modpackUpdates.changeModVersion({
-				packageUuid: pack.data.uuid,
-				versionUuid: version.uuid,
-				backend: pack.data.backend
-			});
-			if (changed) {
+			if (await orgServer.switchToServerVersion(server)) {
 				pushInfoToast({
-					message: `${pack.data.name} is now on ${server.modpackVersion}, the server's version.`
+					message: `The modpack is now on ${server.modpackVersion}, the server's version.`
 				});
 			}
 			await refreshCompat();
@@ -291,7 +249,7 @@
 										<Icon icon="mdi:close-circle" class="mr-1 inline" />
 										You have modpack {check.installedVersion}, the server runs {server.modpackVersion}.
 									</p>
-									{#if check.targetFound && packMods[i]}
+									{#if check.targetFound}
 										<Button
 											icon="mdi:swap-vertical"
 											loading={switching === i}
@@ -376,5 +334,3 @@
 		</p>
 	{/if}
 </div>
-
-<ModpackRemovalsDialog />
