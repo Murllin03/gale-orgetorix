@@ -18,6 +18,7 @@
 /// - `queue`: handles the queue of mod installations, orchestrating the other modules
 /// - `installers`: contains installers handle the modloader-specific file placement
 use std::{
+    collections::HashSet,
     fmt::{Debug, Display},
     iter, process,
     sync::atomic::{AtomicBool, Ordering},
@@ -71,9 +72,17 @@ pub struct InstallOptions {
     /// Also queue dependencies that are installed at an older version than
     /// required. The `before_install` handler must remove the old version.
     upgrade_deps: bool,
+    /// Orgetorix build: missing dependencies not to queue (optional modpack
+    /// mods the user removed). Mods listed in the batch itself are unaffected.
+    skip_missing: HashSet<Uuid>,
 }
 
 impl InstallOptions {
+    pub fn skip_missing(mut self, uuids: HashSet<Uuid>) -> Self {
+        self.skip_missing = uuids;
+        self
+    }
+
     pub fn upgrade_outdated_deps(mut self) -> Self {
         self.upgrade_deps = true;
         self

@@ -67,6 +67,14 @@
 			>
 				<span class="mr-2 truncate">{formatModName(mod.data.name)}</span>
 
+				{#if mod.optional}
+					<!-- Orgetorix build: the modpack marks this mod optional -->
+					<span
+						class="border-accent-600 text-accent-700 dark:border-accent-500 dark:text-accent-400 mr-2 shrink-0 rounded-full border px-1.5 text-xs leading-4 font-normal"
+						title="Optional: your modpack includes this mod but doesn't require it. You can disable or remove it, and modpack updates and Resync won't put it back."
+						>Optional</span
+					>
+				{/if}
 				{#if mod.data.isPinned}
 					<Icon class="text-primary-500 dark:text-primary-400 mr-1 shrink-0" icon="mdi:pin" />
 				{/if}

@@ -184,13 +184,15 @@ pub struct ProfileQuery {
 
 #[command]
 pub fn query_profile(args: QueryModsArgs, app: AppHandle) -> Result<ProfileQuery> {
+    let data_dir = app.lock_prefs().data_dir.to_path_buf();
     let manager = app.lock_manager();
     let thunderstore = app.lock_thunderstore();
     let install_queue = app.install_queue().lock();
 
     let profile = manager.active_profile();
 
-    let (mods, unknown_mods) = profile.query_mods(&args, &thunderstore);
+    let optional = profile.optional_mods(&thunderstore, &data_dir);
+    let (mods, unknown_mods) = profile.query_mods(&args, &optional, &thunderstore);
     let total_mod_count = profile.mods.len();
 
     let updates = profile

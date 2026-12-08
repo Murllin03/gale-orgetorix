@@ -33,6 +33,7 @@ pub mod sync;
 pub mod update;
 
 mod actions;
+pub mod optional;
 mod query;
 
 pub fn setup(data: db::SaveData, prefs: &Prefs, db: &Db, app: &AppHandle) -> Result<ModManager> {
@@ -401,9 +402,12 @@ impl Profile {
     /// pinned mods that are missing, and installed ones at any other version
     /// (newer or older). Installed mods keep their enabled state, position and
     /// install date. Local mods are left alone.
+    ///
+    /// Missing mods in `skip` (optional ones the user removed) stay out.
     fn modpack_pin_installs(
         &self,
         pack: BorrowedMod<'_>,
+        skip: &HashSet<Uuid>,
         thunderstore: &Thunderstore,
     ) -> Vec<install::ModInstall> {
         Self::modpack_pins(pack, thunderstore)
@@ -412,6 +416,10 @@ impl Profile {
                 let install = install::ModInstall::new(pin).as_pinned();
 
                 let Some(installed) = self.get_mod_ok(pin.package.uuid) else {
+                    if skip.contains(&pin.package.uuid) {
+                        info!(pin = %pin.ident(), pack = %pack.ident(), "leaving out optional modpack mod");
+                        return None;
+                    }
                     info!(pin = %pin.ident(), pack = %pack.ident(), "installing missing modpack mod");
                     return Some(install);
                 };
@@ -443,11 +451,15 @@ impl Profile {
     /// For every modpack in `installs`, sets its mods to exactly the versions
     /// it pins. Other updates of pinned mods in the same batch are dropped, so
     /// "Update all" can't push a modpack's mods ahead of the pack.
+    ///
+    /// Returns the optional mods left out (see [`Self::optional_left_out`]),
+    /// which must also be kept out of the batch's dependencies.
     fn add_modpack_pins(
         &self,
         installs: &mut Vec<install::ModInstall>,
         thunderstore: &Thunderstore,
-    ) -> Result<()> {
+        data_dir: &Path,
+    ) -> Result<HashSet<Uuid>> {
         let mut packs = Vec::new();
         for install in installs.iter() {
             let borrowed = install.mod_id().borrow(thunderstore)?;
@@ -457,7 +469,7 @@ impl Profile {
         }
 
         if packs.is_empty() {
-            return Ok(());
+            return Ok(HashSet::new());
         }
 
         let mut pinned_uuids = HashSet::new();
@@ -470,16 +482,90 @@ impl Profile {
         }
 
         // a pack nested in another pack of this batch is handled by the outer one
-        let pin_installs = packs
+        let mut skip = HashSet::new();
+        let mut pin_installs = Vec::new();
+        for pack in packs
             .into_iter()
             .filter(|pack| !pinned_uuids.contains(&pack.package.uuid))
-            .flat_map(|pack| self.modpack_pin_installs(pack, thunderstore))
-            .collect_vec();
+        {
+            let left_out = self.optional_left_out(pack, thunderstore, data_dir);
+            pin_installs.extend(self.modpack_pin_installs(pack, &left_out, thunderstore));
+            skip.extend(left_out);
+        }
 
         installs.retain(|install| !pinned_uuids.contains(&install.uuid()));
         installs.extend(pin_installs);
 
-        Ok(())
+        Ok(skip)
+    }
+
+    /// Orgetorix build: the mods `pack` marks optional (see [`optional`]),
+    /// following nested modpacks.
+    fn modpack_optional(
+        pack: BorrowedMod<'_>,
+        thunderstore: &Thunderstore,
+        data_dir: &Path,
+    ) -> HashSet<Uuid> {
+        let pins = Self::modpack_pins(pack, thunderstore);
+
+        let mut names = optional::listed(pack.ident(), data_dir);
+        for pin in &pins {
+            if pin.package.is_modpack() {
+                names.extend(optional::listed(pin.ident(), data_dir));
+            }
+        }
+
+        if names.is_empty() {
+            return HashSet::new();
+        }
+
+        pins.iter()
+            .filter(|pin| names.contains(&pin.ident().full_name().to_lowercase()))
+            .map(|pin| pin.package.uuid)
+            .collect()
+    }
+
+    /// Orgetorix build: the optional mods a change to `pack` (a new install,
+    /// update, version change or resync) leaves out: those the installed
+    /// version of the pack already listed, marked optional by it or by `pack`,
+    /// that the profile doesn't have, because the user removed them. A new
+    /// install of a pack leaves nothing out, and neither does a pack version
+    /// that adds an optional mod.
+    fn optional_left_out(
+        &self,
+        pack: BorrowedMod<'_>,
+        thunderstore: &Thunderstore,
+        data_dir: &Path,
+    ) -> HashSet<Uuid> {
+        let Some(old) = self
+            .get_mod_ok(pack.package.uuid)
+            .and_then(ProfileMod::as_thunderstore)
+            .and_then(|(ts_mod, _)| ts_mod.id.borrow(thunderstore).ok())
+        else {
+            return HashSet::new();
+        };
+
+        let old_pins: HashSet<Uuid> = Self::modpack_pins(old, thunderstore)
+            .iter()
+            .map(|pin| pin.package.uuid)
+            .collect();
+
+        let mut marked = Self::modpack_optional(old, thunderstore, data_dir);
+        marked.extend(Self::modpack_optional(pack, thunderstore, data_dir));
+
+        marked
+            .into_iter()
+            .filter(|uuid| old_pins.contains(uuid) && !self.has_mod(*uuid))
+            .collect()
+    }
+
+    /// Orgetorix build: the mods the profile's installed modpacks mark optional.
+    pub fn optional_mods(&self, thunderstore: &Thunderstore, data_dir: &Path) -> HashSet<Uuid> {
+        self.thunderstore_mods()
+            .filter_map(|(ts_mod, _)| ts_mod.id.borrow(thunderstore).ok())
+            .filter(|borrowed| borrowed.package.is_modpack())
+            .flat_map(|pack| Self::modpack_optional(pack, thunderstore, data_dir))
+            .collect()
     }
 
     /// The installed mods that a modpack in `installs` stops including: pinned

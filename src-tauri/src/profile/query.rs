@@ -132,6 +132,8 @@ pub struct FrontendProfileMod {
     /// Whether the mod is also available on another backend. If so, the frontend
     /// can display a context option to switch to the other backend.
     pub alternate_backend: Option<AlternateBackend>,
+    /// Orgetorix build: an installed modpack marks this mod optional.
+    pub optional: bool,
     pub data: FrontendMod,
 }
 
@@ -147,6 +149,7 @@ impl Profile {
     pub(super) fn query_mods(
         &self,
         args: &QueryModsArgs,
+        optional: &std::collections::HashSet<uuid::Uuid>,
         thunderstore: &Thunderstore,
     ) -> (Vec<FrontendProfileMod>, Vec<Dependant>) {
         let mut unknown = Vec::new();
@@ -205,6 +208,7 @@ impl Profile {
                     data,
                     enabled: queryable.enabled,
                     alternate_backend,
+                    optional: optional.contains(&uuid),
                     config_file: self.linked_config.get(&uuid).cloned(),
                 }
             })

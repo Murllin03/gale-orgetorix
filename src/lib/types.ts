@@ -142,6 +142,8 @@ export type ProfileMod = {
 	enabled: boolean;
 	configFile: string | null;
 	alternateBackend: AlternateBackendInfo | null;
+	/** Orgetorix build: an installed modpack marks this mod optional. */
+	optional?: boolean;
 	data: Mod;
 };
 

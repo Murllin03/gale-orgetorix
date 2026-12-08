@@ -216,6 +216,7 @@ impl InstallQueueLock<'_> {
             }
 
             let upgrade_deps = options.upgrade_deps;
+            let skip_missing = &options.skip_missing;
 
             // find the missing (and, if enabled, outdated) dependencies of each mod
             // and flatten them into one vec
@@ -226,6 +227,7 @@ impl InstallQueueLock<'_> {
 
                     let missing = profile
                         .missing_deps(borrowed.dependencies(), &thunderstore)
+                        .filter(|dep| !skip_missing.contains(&dep.package.uuid))
                         .map(ModInstall::from);
 
                     let outdated = upgrade_deps
@@ -511,7 +513,11 @@ fn install_from_download(
         app,
     );
 
-    let archive = ZipArchive::new(Cursor::new(data)).context("failed to open archive")?;
+    let mut archive = ZipArchive::new(Cursor::new(data)).context("failed to open archive")?;
+
+    // Orgetorix build: remember which mods a modpack marks optional
+    let data_dir = app.lock_prefs().data_dir.to_path_buf();
+    crate::profile::optional::record(&install.ident, &mut archive, &data_dir);
 
     installer
         .extract(archive, package_name, cache_path.clone())

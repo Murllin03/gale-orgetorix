@@ -14,6 +14,8 @@ use crate::{
 pub async fn install_mod(id: ModId, app: AppHandle) -> Result<()> {
     server::ensure_active_profile_unlocked(&app)?;
 
+    let data_dir = app.lock_prefs().data_dir.to_path_buf();
+
     let (profile_id, installs) = {
         let manager = app.lock_manager();
         let thunderstore = app.lock_thunderstore();
@@ -27,7 +29,8 @@ pub async fn install_mod(id: ModId, app: AppHandle) -> Result<()> {
         // installing a modpack sets its mods to exactly the pinned versions,
         // even if some are already in the profile at other versions
         let mut installs = vec![install];
-        profile.add_modpack_pins(&mut installs, &thunderstore)?;
+        // (a pack that isn't installed yet leaves no optional mods out)
+        profile.add_modpack_pins(&mut installs, &thunderstore, &data_dir)?;
 
         (profile.id, installs)
     };

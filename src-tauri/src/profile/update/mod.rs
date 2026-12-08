@@ -1,3 +1,5 @@
+use std::{collections::HashSet, path::Path};
+
 use chrono::{DateTime, Utc};
 use eyre::{Context, OptionExt, ensure};
 use itertools::Itertools;
@@ -204,6 +206,8 @@ pub async fn update_mods(
 /// (installs missing ones, upgrades or downgrades the rest). Returns how many
 /// mods were changed.
 pub async fn resync_modpack(uuid: Uuid, app: &AppHandle) -> Result<usize> {
+    let data_dir = app.lock_prefs().data_dir.to_path_buf();
+
     let (profile_id, installs) = {
         let manager = app.lock_manager();
         let thunderstore = app.lock_thunderstore();
@@ -217,7 +221,13 @@ pub async fn resync_modpack(uuid: Uuid, app: &AppHandle) -> Result<usize> {
         let pack = ts_mod.id.borrow(&thunderstore)?;
         ensure!(pack.package.is_modpack(), "{} is not a modpack", pack.ident());
 
-        (profile.id, profile.modpack_pin_installs(pack, &thunderstore))
+        // optional mods the user removed stay removed
+        let left_out = profile.optional_left_out(pack, &thunderstore, &data_dir);
+
+        (
+            profile.id,
+            profile.modpack_pin_installs(pack, &left_out, &thunderstore),
+        )
     };
 
     let count = installs.len();
@@ -236,7 +246,9 @@ async fn install_updates(
 ) -> Result<()> {
     // the modpacks being changed and the versions they're changed to, to check
     // the change went through before removing what they dropped
-    let pack_targets = {
+    let data_dir = app.lock_prefs().data_dir.to_path_buf();
+
+    let (pack_targets, left_out) = {
         let manager = app.lock_manager();
         let thunderstore = app.lock_thunderstore();
         let (_, profile) = manager.profile_by_id(profile_id)?;
@@ -252,38 +264,101 @@ async fn install_updates(
             .map(|install| (install.uuid(), install.mod_id().version_uuid))
             .collect_vec();
 
-        profile.add_modpack_pins(&mut installs, &thunderstore)?;
+        let left_out = profile.add_modpack_pins(&mut installs, &thunderstore, &data_dir)?;
 
-        pack_targets
+        (pack_targets, left_out)
     };
 
     app.install_queue()
         .install_with_deps(
             installs,
             profile_id,
-            InstallOptions::default()
-                .cancel_individually()
-                .upgrade_outdated_deps()
-                .before_install(Box::new(|install, profile| {
-                    // remove the old version
-                    // check since it could be a new dependency being installed, not an update itself
-                    if profile.has_mod(install.uuid()) {
-                        profile
-                            .force_remove_mod(install.uuid())
-                            .context("failed to remove existing version")?;
-                    }
-
-                    Ok(())
-                })),
+            update_options().skip_missing(left_out.clone()),
             true,
             app,
         )?
         .await
         .ignore_cancel()?;
 
+    if !left_out.is_empty() {
+        install_now_required(profile_id, &pack_targets, &left_out, &data_dir, app).await?;
+    }
+
     if !remove.is_empty() {
         remove_dropped(profile_id, &pack_targets, &remove, app)?;
     }
+
+    Ok(())
+}
+
+fn update_options() -> InstallOptions {
+    InstallOptions::default()
+        .cancel_individually()
+        .upgrade_outdated_deps()
+        .before_install(Box::new(|install, profile| {
+            // remove the old version
+            // check since it could be a new dependency being installed, not an update itself
+            if profile.has_mod(install.uuid()) {
+                profile
+                    .force_remove_mod(install.uuid())
+                    .context("failed to remove existing version")?;
+            }
+
+            Ok(())
+        }))
+}
+
+/// Orgetorix build: an update leaves out optional mods the user removed,
+/// judged by the lists known beforehand. The new pack version's own list is
+/// only known once it's downloaded; if it no longer marks one of them
+/// optional, install it now.
+async fn install_now_required(
+    profile_id: i64,
+    pack_targets: &[(Uuid, Uuid)],
+    left_out: &HashSet<Uuid>,
+    data_dir: &Path,
+    app: &AppHandle,
+) -> Result<()> {
+    let installs = {
+        let manager = app.lock_manager();
+        let thunderstore = app.lock_thunderstore();
+        let (_, profile) = manager.profile_by_id(profile_id)?;
+
+        let mut installs = Vec::new();
+        for (pack_uuid, version_uuid) in pack_targets {
+            let Some((ts_mod, _)) = profile
+                .get_mod_ok(*pack_uuid)
+                .and_then(|profile_mod| profile_mod.as_thunderstore())
+            else {
+                continue;
+            };
+            if ts_mod.id.version_uuid != *version_uuid {
+                continue; // the change didn't go through
+            }
+            let Ok(pack) = ts_mod.id.borrow(&thunderstore) else {
+                continue;
+            };
+
+            let optional = Profile::modpack_optional(pack, &thunderstore, data_dir);
+            for pin in Profile::modpack_pins(pack, &thunderstore) {
+                let uuid = pin.package.uuid;
+                if left_out.contains(&uuid) && !optional.contains(&uuid) && !profile.has_mod(uuid) {
+                    info!(pin = %pin.ident(), pack = %pack.ident(), "modpack no longer marks mod optional, installing it");
+                    installs.push(ModInstall::new(pin).as_pinned());
+                }
+            }
+        }
+        installs
+    };
+
+    if installs.is_empty() {
+        return Ok(());
+    }
+
+    app.install_queue()
+        .install_with_deps(installs, profile_id, update_options(), true, app)?
+        .await
+        .ignore_cancel()?;
 
     Ok(())
 }
