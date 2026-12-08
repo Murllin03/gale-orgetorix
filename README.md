@@ -33,7 +33,9 @@ Both extras are plain keys in the pack's manifest.json, which other mod managers
 2. Run it. Windows SmartScreen may warn that the installer is unrecognised (it isn't code-signed, and it's new): click *More info* → *Run anyway*. You only see this once; later updates install from inside the app.
 3. Open **Gale - Modpack Edition** from the Start menu. The first time, it offers to copy your profiles, mods and settings from official Gale. A progress window shows while it copies; it takes a few seconds and uses almost no extra disk space (large mod files are shared, settings files are copied), and official Gale's data isn't changed. Or start empty and install your modpack again.
 
-It installs to its own folder with its own data (`%APPDATA%\com.modpackedition.gale`), so it never changes official Gale or its profiles. Both apps answer the *Install with Mod Manager* buttons on Thunderstore and Hexium; whichever you opened last handles them. To remove it, uninstall *Gale: Modpack Edition* in Windows settings.
+It installs to its own folder with its own data (`%APPDATA%\com.modpackedition.gale`), so it never changes official Gale or its profiles. Both apps answer the *Install with Mod Manager* buttons on Thunderstore and Hexium; whichever you opened last handles them. To remove it, uninstall *Gale: Modpack Edition* in Windows settings. The uninstaller offers to delete the app data too: leave that unticked unless you want your Modpack Edition profiles gone.
+
+**Had it installed under its old name, *Modpack Edition for Gale*?** This version installs next to it instead of replacing it; both use the same profiles. Uninstall the old one in Windows settings, and **leave *Delete the application data* unticked**, or it deletes the profiles the new one uses.
 
 It updates itself, from [this repository's releases](https://github.com/Murllin03/modpack-edition-for-gale/releases), within a day of each new official Gale release.
 
