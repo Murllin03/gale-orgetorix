@@ -174,10 +174,16 @@
 			);
 
 			mods = result.mods;
-			// modpacks always head the list
+			// modpacks always head the list, in priority order (the first one's
+			// versions win where packs share a mod), whatever the sort
 			const required = result.mods.filter((mod) => !mod.optional);
+			const priority = result.modpackOrder ?? [];
+			const rank = (mod: ProfileMod) => {
+				const index = priority.indexOf(mod.data.uuid);
+				return index === -1 ? priority.length : index;
+			};
 			items = [
-				...required.filter((mod) => isModpack(mod)),
+				...required.filter((mod) => isModpack(mod)).sort((a, b) => rank(a) - rank(b)),
 				...required.filter((mod) => !isModpack(mod))
 			].map((mod) => ({ type: 'mod', mod }));
 			optionalItems = result.mods
@@ -397,7 +403,7 @@
 				</HelpCard>
 			{/if}
 		{:else}
-			<ReorderableList bind:items {onmove} {reorderable} fixed={isModpack}>
+			<ReorderableList bind:items {onmove} {reorderable} group={isModpack}>
 				{#snippet mod({ mod, index })}
 					<ProfileModListItem
 						{mod}

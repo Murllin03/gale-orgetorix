@@ -426,6 +426,9 @@ export type ProfileQuery = {
 	updates: AvailableUpdate[];
 	/** Modpack Edition: optional modpack mods that aren't installed. */
 	optionalAvailable?: OptionalMod[];
+	/** Modpack Edition: installed modpacks (uuids) in priority order: where
+	 * several include a mod, the first one's version is used. */
+	modpackOrder?: string[];
 };
 
 /** Modpack Edition: an optional modpack mod, at the version the pack pins. */

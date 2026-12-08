@@ -45,6 +45,16 @@ pub fn setup(data: db::SaveData, prefs: &Prefs, db: &Db, app: &AppHandle) -> Res
 }
 
 /// The main state of the app.
+/// Modpack Edition: a mod's version where several modpacks include it, and
+/// the pack that decides it (see [`Profile::pack_claims`]).
+#[derive(Clone, Copy)]
+pub(crate) struct PackClaim<'a> {
+    pub pin: BorrowedMod<'a>,
+    pub pack: BorrowedMod<'a>,
+}
+
+pub(crate) type PackClaims<'a> = HashMap<Uuid, PackClaim<'a>>;
+
 #[derive(Debug)]
 pub struct ModManager {
     /// Holds all the currently managed games.
@@ -406,14 +416,23 @@ impl Profile {
     /// install date. Local mods are left alone.
     ///
     /// Missing mods in `skip` (optional ones the user removed) stay out.
-    fn modpack_pin_installs(
+    ///
+    /// A mod that a higher-priority modpack also includes goes to that pack's
+    /// version instead (see [`Self::pack_claims`]).
+    fn modpack_pin_installs<'a>(
         &self,
-        pack: BorrowedMod<'_>,
+        pack: BorrowedMod<'a>,
         skip: &HashSet<Uuid>,
-        thunderstore: &Thunderstore,
+        claims: &PackClaims<'a>,
+        thunderstore: &'a Thunderstore,
     ) -> Vec<install::ModInstall> {
         Self::modpack_pins(pack, thunderstore)
             .into_iter()
+            .map(|pin| {
+                claims
+                    .get(&pin.package.uuid)
+                    .map_or(pin, |claim| claim.pin)
+            })
             .filter_map(|pin| {
                 let install = install::ModInstall::new(pin).as_pinned();
 
@@ -483,15 +502,34 @@ impl Profile {
             );
         }
 
+        // which pack decides shared mods, with the versions this batch changes
+        // packs to (a pack new to the profile comes last)
+        let mut ordered = self.top_packs(thunderstore);
+        for pack in &packs {
+            match ordered
+                .iter_mut()
+                .find(|installed| installed.package.uuid == pack.package.uuid)
+            {
+                Some(installed) => *installed = *pack,
+                None => ordered.push(*pack),
+            }
+        }
+        let claims = Self::pack_claims(&ordered, thunderstore);
+
         // a pack nested in another pack of this batch is handled by the outer one
         let mut skip = HashSet::new();
         let mut pin_installs = Vec::new();
+        let mut seen = HashSet::new();
         for pack in packs
             .into_iter()
             .filter(|pack| !pinned_uuids.contains(&pack.package.uuid))
         {
             let left_out = self.optional_left_out(pack, thunderstore, data_dir);
-            pin_installs.extend(self.modpack_pin_installs(pack, &left_out, thunderstore));
+            pin_installs.extend(
+                self.modpack_pin_installs(pack, &left_out, &claims, thunderstore)
+                    .into_iter()
+                    .filter(|install| seen.insert(install.uuid())),
+            );
             skip.extend(left_out);
         }
 
@@ -555,18 +593,91 @@ impl Profile {
         let mut marked = Self::modpack_optional(old, thunderstore, data_dir);
         marked.extend(Self::modpack_optional(pack, thunderstore, data_dir));
 
+        // another pack that needs the mod puts it back anyway
+        let required = self.required_by_packs(Some(pack.package.uuid), thunderstore, data_dir);
+
         marked
             .into_iter()
-            .filter(|uuid| old_pins.contains(uuid) && !self.has_mod(*uuid))
+            .filter(|uuid| {
+                old_pins.contains(uuid) && !self.has_mod(*uuid) && !required.contains(uuid)
+            })
+            .collect()
+    }
+
+    /// Modpack Edition: the installed modpacks that aren't part of another
+    /// installed modpack, in priority order (their order in the profile).
+    /// Where several include the same mod, the first one's version is used.
+    pub(crate) fn top_packs<'a>(&self, thunderstore: &'a Thunderstore) -> Vec<BorrowedMod<'a>> {
+        let packs: Vec<_> = self
+            .thunderstore_mods()
+            .filter_map(|(ts_mod, _)| ts_mod.id.borrow(thunderstore).ok())
+            .filter(|borrowed| borrowed.package.is_modpack())
+            .collect();
+
+        let nested: HashSet<Uuid> = packs
+            .iter()
+            .flat_map(|pack| Self::modpack_pins(*pack, thunderstore))
+            .filter(|pin| pin.package.is_modpack())
+            .map(|pin| pin.package.uuid)
+            .collect();
+
+        packs
+            .into_iter()
+            .filter(|pack| !nested.contains(&pack.package.uuid))
+            .collect()
+    }
+
+    /// Modpack Edition: for every mod the given packs include, the version
+    /// used and the pack that decides it: the first of `packs` (in priority
+    /// order) that includes it.
+    pub(crate) fn pack_claims<'a>(
+        packs: &[BorrowedMod<'a>],
+        thunderstore: &'a Thunderstore,
+    ) -> PackClaims<'a> {
+        let mut claims = HashMap::new();
+        for pack in packs {
+            for pin in Self::modpack_pins(*pack, thunderstore) {
+                claims.entry(pin.package.uuid).or_insert(PackClaim {
+                    pin,
+                    pack: *pack,
+                });
+            }
+        }
+        claims
+    }
+
+    /// Modpack Edition: the mods some installed (top-level) modpack includes
+    /// without marking them optional, leaving out the pack `except`.
+    fn required_by_packs(
+        &self,
+        except: Option<Uuid>,
+        thunderstore: &Thunderstore,
+        data_dir: &Path,
+    ) -> HashSet<Uuid> {
+        self.top_packs(thunderstore)
+            .into_iter()
+            .filter(|pack| Some(pack.package.uuid) != except)
+            .flat_map(|pack| {
+                let optional = Self::modpack_optional(pack, thunderstore, data_dir);
+                Self::modpack_pins(pack, thunderstore)
+                    .into_iter()
+                    .map(|pin| pin.package.uuid)
+                    .filter(move |uuid| !optional.contains(uuid))
+            })
             .collect()
     }
 
     /// Modpack Edition: the mods the profile's installed modpacks mark optional.
+    /// A mod another installed pack includes without marking it optional is
+    /// required, not optional.
     pub fn optional_mods(&self, thunderstore: &Thunderstore, data_dir: &Path) -> HashSet<Uuid> {
+        let required = self.required_by_packs(None, thunderstore, data_dir);
+
         self.thunderstore_mods()
             .filter_map(|(ts_mod, _)| ts_mod.id.borrow(thunderstore).ok())
             .filter(|borrowed| borrowed.package.is_modpack())
             .flat_map(|pack| Self::modpack_optional(pack, thunderstore, data_dir))
+            .filter(|uuid| !required.contains(uuid))
             .collect()
     }
 
@@ -578,7 +689,8 @@ impl Profile {
         thunderstore: &'a Thunderstore,
         data_dir: &Path,
     ) -> Vec<(BorrowedMod<'a>, String)> {
-        let mut seen = HashSet::new();
+        // a mod another pack requires isn't optional (see `optional_mods`)
+        let mut seen = self.required_by_packs(None, thunderstore, data_dir);
         let mut available = Vec::new();
 
         let packs = self

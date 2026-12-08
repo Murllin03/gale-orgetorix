@@ -9,6 +9,7 @@ An **unofficial** edition of [Gale](https://github.com/Kesomannen/gale) by Kesom
 - **Resync with modpack.** Right-click a modpack → *Resync with modpack* puts the profile back to that pack's versions: reinstalls mods you removed and undoes mods you upgraded or downgraded. Disabled mods stay disabled.
 - **Optional mods.** Pack authors can mark mods optional (see below). They're listed in their own section under the main list, where you add or remove them whenever you like; mods you removed stay removed when the pack updates.
 - **Modpacks stay at the top** of the mod list.
+- **More than one modpack in a profile** (say a server pack plus an add-on pack): the top one comes first. Where packs include the same mod at different versions, the top pack's version is used, so updating or resyncing the others doesn't undo it. Drag packs to change which comes first. A mod counts as optional only if every pack that includes it marks it optional.
 - **Warns before launching** when a modpack is out of date, mods are off the pack's versions, or extra mods would be refused by the pack's server, with Update and Resync buttons right there.
 - **Server page (Valheim).** For packs that name their server: live status, players online, the pack's known issues and changelog, and a check of extra client mods against the server's allowed and blocked lists. See [docs/modpack-server.md](docs/modpack-server.md).
 - **Ordinary updates bring their dependencies along.** Updating any mod also upgrades dependencies you have at an older version than it needs. It never downgrades them.

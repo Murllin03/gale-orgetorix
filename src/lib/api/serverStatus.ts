@@ -51,6 +51,16 @@ export type Compat = {
 	extraMods: ExtraMod[];
 	/** The installed pack's mods off the version it pins (installed null: missing). */
 	offPin: OffPin[];
+	/** Mods a higher-priority modpack in the profile pins at another version. */
+	overridden: Overridden[];
+};
+
+export type Overridden = {
+	name: string;
+	pinned: string;
+	used: string;
+	/** The pack whose version is used. */
+	by: string;
 };
 
 export type OffPin = {

@@ -224,9 +224,12 @@ pub async fn resync_modpack(uuid: Uuid, app: &AppHandle) -> Result<usize> {
         // optional mods the user removed stay removed
         let left_out = profile.optional_left_out(pack, &thunderstore, &data_dir);
 
+        // mods a higher-priority pack also includes keep that pack's version
+        let claims = Profile::pack_claims(&profile.top_packs(&thunderstore), &thunderstore);
+
         (
             profile.id,
-            profile.modpack_pin_installs(pack, &left_out, &thunderstore),
+            profile.modpack_pin_installs(pack, &left_out, &claims, &thunderstore),
         )
     };
 

@@ -280,6 +280,21 @@
 							</div>
 						{/if}
 
+						{#if check && check.overridden.length > 0}
+							<p class="text-primary-600 dark:text-primary-300">
+								<Icon icon="mdi:information" class="mr-1 inline" />
+								Another modpack in this profile comes first, so its versions are used where both include
+								a mod:
+								<b
+									>{check.overridden
+										.map(
+											(mod) => `${mod.name} ${mod.used} (from ${mod.by}; this pack: ${mod.pinned})`
+										)
+										.join(', ')}</b
+								>. Drag this pack to the top of the mod list to use its versions instead.
+							</p>
+						{/if}
+
 						{#if pack.server && check}
 							{#if blocked.length > 0}
 								<p class="text-red-600 dark:text-red-400">

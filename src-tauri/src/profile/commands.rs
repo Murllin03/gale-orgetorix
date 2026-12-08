@@ -182,6 +182,9 @@ pub struct ProfileQuery {
     unknown_mods: Vec<Dependant>,
     /// Modpack Edition: optional modpack mods that aren't installed.
     optional_available: Vec<FrontendOptionalMod>,
+    /// Modpack Edition: the installed modpacks (not nested ones) in priority
+    /// order: where several include a mod, the first one's version is used.
+    modpack_order: Vec<Uuid>,
 }
 
 #[derive(Serialize)]
@@ -211,6 +214,11 @@ pub fn query_profile(args: QueryModsArgs, app: AppHandle) -> Result<ProfileQuery
         })
         .collect();
     let total_mod_count = profile.mods.len();
+    let modpack_order = profile
+        .top_packs(&thunderstore)
+        .iter()
+        .map(|pack| pack.package.uuid)
+        .collect();
 
     let updates = profile
         .mods
@@ -245,6 +253,7 @@ pub fn query_profile(args: QueryModsArgs, app: AppHandle) -> Result<ProfileQuery
         updates,
         unknown_mods,
         optional_available,
+        modpack_order,
     })
 }
 

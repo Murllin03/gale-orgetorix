@@ -268,6 +268,19 @@ pub struct Compat {
     /// The installed pack's mods that aren't at the version it pins, or are
     /// missing (optional mods the user removed don't count).
     off_pin: Vec<OffPin>,
+    /// Mods the pack pins at one version that a higher-priority modpack in
+    /// the profile pins at another, so that pack's version is used.
+    overridden: Vec<Overridden>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Overridden {
+    name: String,
+    pinned: String,
+    used: String,
+    /// The pack whose version is used.
+    by: String,
 }
 
 #[derive(Serialize)]
@@ -379,12 +392,33 @@ impl Profile {
             })
             .collect();
 
-        // the installed pack's pins: what Resync would bring the profile to
+        // the installed pack's pins: what Resync would bring the profile to.
+        // A mod a higher-priority pack also includes follows that pack.
+        let claims = Self::pack_claims(&self.top_packs(thunderstore), thunderstore);
+        let mut overridden = Vec::new();
+
         let off_pin = installed_pack
             .and_then(|(ts_mod, _)| ts_mod.id.borrow(thunderstore).ok())
             .map(|pack| {
                 let optional = Self::modpack_optional(pack, thunderstore, data_dir);
                 Self::modpack_pins(pack, thunderstore)
+                    .into_iter()
+                    .map(|pin| match claims.get(&pin.package.uuid) {
+                        Some(claim)
+                            if claim.pack.package.uuid != pack.package.uuid
+                                && claim.pin.ident() != pin.ident() =>
+                        {
+                            overridden.push(Overridden {
+                                name: pin.ident().name().replace('_', " "),
+                                pinned: pin.ident().version().to_owned(),
+                                used: claim.pin.ident().version().to_owned(),
+                                by: claim.pack.package.name().replace('_', " "),
+                            });
+                            claim.pin
+                        }
+                        _ => pin,
+                    })
+                    .collect::<Vec<_>>()
                     .into_iter()
                     .filter_map(|pin| {
                         let pinned = pin.ident().version().to_owned();
@@ -416,6 +450,7 @@ impl Profile {
             target_found: target.is_some(),
             extra_mods,
             off_pin,
+            overridden,
         }
     }
 }
