@@ -976,12 +976,17 @@ impl ModManager {
                 continue;
             };
 
+            // Orgetorix build: copied profiles keep local mod icons pointing
+            // at official Gale's folder
+            let mut mods = saved_profile.mods;
+            crate::official_import::repair_local_icons(&path, &mut mods);
+
             let profile = Profile {
                 path,
                 game,
                 id: saved_profile.id,
                 name: saved_profile.name,
-                mods: saved_profile.mods,
+                mods,
                 modpack: saved_profile.modpack,
                 ignored_version_updates: saved_profile.ignored_updates.unwrap_or_default(),
                 ignored_package_updates: saved_profile.ignored_package_updates.unwrap_or_default(),

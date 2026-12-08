@@ -306,3 +306,88 @@ fn remove_if_exists(path: &Path) -> Result<()> {
         Err(err) => bail!("failed to remove {}: {err}", path.display()),
     }
 }
+
+/// Points local mods' icons back into their own profile folder.
+///
+/// A local mod stores its icon as an absolute path, so a profile copied from
+/// official Gale (or a data folder that moved) keeps pointing at the old
+/// place. The part from `BepInEx` on is the same in the new folder, so the
+/// path is rebuilt from there; an icon that can't be found is dropped. (A
+/// disabled mod's icon is renamed to `icon.png.old`, which counts as found.)
+pub fn repair_local_icons(profile_dir: &Path, mods: &mut [crate::profile::ProfileMod]) {
+    for profile_mod in mods {
+        let crate::profile::ProfileModKind::Local(local) = &mut profile_mod.kind else {
+            continue;
+        };
+        let Some(icon) = &local.icon else { continue };
+        if icon.starts_with(profile_dir) {
+            continue;
+        }
+
+        let components: Vec<Component> = icon.components().collect();
+        let fixed = components
+            .iter()
+            .position(|part| part.as_os_str().eq_ignore_ascii_case("BepInEx"))
+            .map(|start| {
+                profile_dir.join(components[start..].iter().collect::<PathBuf>())
+            })
+            .filter(|path| {
+                let mut old = path.clone().into_os_string();
+                old.push(".old");
+                path.exists() || Path::new(&old).exists()
+            });
+
+        info!(
+            name = local.name,
+            from = %icon.display(),
+            to = ?fixed,
+            "repairing local mod icon path"
+        );
+        local.icon = fixed;
+    }
+}
+
+#[cfg(test)]
+mod icon_tests {
+    use super::*;
+
+    #[test]
+    fn rebases_icon_into_profile() {
+        let dir = tempfile::tempdir().unwrap();
+        let profile_dir = dir.path().join("Orgetorix 22");
+        let plugin = profile_dir.join("BepInEx").join("plugins").join("Upscaler");
+        fs::create_dir_all(&plugin).unwrap();
+        fs::write(plugin.join("icon.png"), b"png").unwrap();
+
+        let local = crate::profile::LocalMod {
+            name: "Upscaler".into(),
+            icon: Some(PathBuf::from(
+                r"C:\old\com.kesomannen.gale\valheim\profiles\Orgetorix 22\BepInEx/plugins\Upscaler\icon.png",
+            )),
+            ..serde_json::from_value(serde_json::json!({
+                "name": "Upscaler",
+                "uuid": "00000000-0000-0000-0000-000000000001"
+            }))
+            .unwrap()
+        };
+        let mut mods = vec![crate::profile::ProfileMod {
+            enabled: true,
+            install_time: chrono::Utc::now(),
+            kind: crate::profile::ProfileModKind::Local(Box::new(local)),
+        }];
+
+        repair_local_icons(&profile_dir, &mut mods);
+
+        let crate::profile::ProfileModKind::Local(local) = &mods[0].kind else { unreachable!() };
+        assert_eq!(local.icon.as_deref(), Some(plugin.join("icon.png").as_path()));
+
+        // a disabled mod's icon (icon.png.old) is kept too
+        fs::rename(plugin.join("icon.png"), plugin.join("icon.png.old")).unwrap();
+        if let crate::profile::ProfileModKind::Local(local) = &mut mods[0].kind {
+            local.icon = Some(PathBuf::from("C:/old/profiles/Orgetorix 22/BepInEx/plugins/Upscaler/icon.png"));
+        }
+        repair_local_icons(&profile_dir, &mut mods);
+        let crate::profile::ProfileModKind::Local(local) = &mods[0].kind else { unreachable!() };
+        assert_eq!(local.icon.as_deref(), Some(plugin.join("icon.png").as_path()));
+    }
+}

@@ -255,7 +255,14 @@ impl From<LocalMod> for FrontendMod {
             file_size,
             uuid,
             dependencies,
-            icon,
+            // Orgetorix build: a disabled mod's files are renamed to .old,
+            // its icon included
+            icon: icon.map(|icon| {
+                let mut old = icon.clone().into_os_string();
+                old.push(".old");
+                let old = std::path::PathBuf::from(old);
+                if !icon.exists() && old.exists() { old } else { icon }
+            }),
             kind: FrontendModKind::Local,
             ..Default::default()
         }
