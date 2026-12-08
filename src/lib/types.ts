@@ -249,6 +249,16 @@ export type ModpackArgs = {
 	backend: Backend;
 	/** Modpack Edition: `Owner-Name` of packed mods players may leave out. */
 	optionalMods: string[];
+	/** Modpack Edition: written to the manifest as `server`; empty fields are left out. */
+	server: PackServerArgs;
+};
+
+export type PackServerArgs = {
+	name: string;
+	address: string;
+	discord: string;
+	allowedClientMods: string[];
+	blockedClientMods: string[];
 };
 
 /** Modpack Edition: one of the profile's mods, for marking it optional. */

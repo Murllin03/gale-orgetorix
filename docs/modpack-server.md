@@ -13,8 +13,9 @@ everything from the modpack players already install.
 
 ## The `server` object
 
-Add it to the pack's manifest.json, next to `dependencies`. Every field is
-optional. Other mod managers ignore the extra key.
+Fill in the server fields on the app's export page, which writes it to the
+pack's manifest.json, next to `dependencies`, or add it there by hand. Every
+field is optional. Other mod managers ignore the extra key.
 
 ```json
 "server": {
@@ -40,5 +41,5 @@ The extra-mods check matches Thunderstore package names. Servers that validate
 plugins (ServerManager, for example) decide by plugin, so keep the lists in
 step with the server's own.
 
-Still to confirm with a test upload: that Thunderstore and Hexium accept the
-extra manifest keys (`server`, `optional_dependencies`).
+Hexium keeps extra manifest keys (tested with `optional_dependencies`);
+Thunderstore is untested.

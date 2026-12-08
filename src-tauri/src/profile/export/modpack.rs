@@ -90,6 +90,60 @@ pub struct ModpackArgs {
     /// [`crate::profile::optional`]).
     #[serde(default)]
     pub optional_mods: Vec<String>,
+    /// Modpack Edition: the game server the pack is for, written to the
+    /// manifest as `server` (see [`crate::profile::pack_server`]).
+    #[serde(default)]
+    pub server: ServerArgs,
+}
+
+/// Modpack Edition: the export page's server fields. Empty fields are left
+/// out of the manifest.
+#[derive(Serialize, Deserialize, Debug, Clone, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ServerArgs {
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub address: String,
+    #[serde(default)]
+    pub discord: String,
+    #[serde(default)]
+    pub allowed_client_mods: Vec<String>,
+    #[serde(default)]
+    pub blocked_client_mods: Vec<String>,
+}
+
+/// Modpack Edition: the manifest's `server` object, or `None` if every
+/// field is empty.
+fn server_entry(server: &ServerArgs) -> Option<serde_json::Value> {
+    let mut entry = serde_json::Map::new();
+
+    for (key, value) in [
+        ("name", &server.name),
+        ("address", &server.address),
+        ("discord", &server.discord),
+    ] {
+        let value = value.trim();
+        if !value.is_empty() {
+            entry.insert(key.to_owned(), value.into());
+        }
+    }
+
+    for (key, list) in [
+        ("allowed_client_mods", &server.allowed_client_mods),
+        ("blocked_client_mods", &server.blocked_client_mods),
+    ] {
+        let list: Vec<&str> = list
+            .iter()
+            .map(|name| name.trim())
+            .filter(|name| !name.is_empty())
+            .collect();
+        if !list.is_empty() {
+            entry.insert(key.to_owned(), list.into());
+        }
+    }
+
+    (!entry.is_empty()).then_some(serde_json::Value::Object(entry))
 }
 
 impl Profile {
@@ -135,13 +189,16 @@ impl Profile {
             version_number,
         };
 
-        // Modpack Edition: the optional list goes next to `dependencies`
+        // Modpack Edition: the optional list and server go next to `dependencies`
         let mut manifest = serde_json::to_value(&manifest)?;
+        let object = manifest
+            .as_object_mut()
+            .ok_or_eyre("manifest isn't an object")?;
         if !optional.is_empty() {
-            manifest
-                .as_object_mut()
-                .ok_or_eyre("manifest isn't an object")?
-                .insert("optional_dependencies".to_owned(), optional.into());
+            object.insert("optional_dependencies".to_owned(), optional.into());
+        }
+        if let Some(server) = server_entry(&args.server) {
+            object.insert("server".to_owned(), server);
         }
 
         let mut zip = ZipWriter::new(writer);
@@ -489,5 +546,30 @@ mod optional_tests {
 
         assert_eq!(optional_in(&optional, &deps), ["MSchmoecker-VNEI"]);
         assert!(optional_in(&[], &deps).is_empty());
+    }
+
+    #[test]
+    fn server_entry_skips_empty_fields() {
+        assert!(server_entry(&ServerArgs::default()).is_none());
+
+        let server = ServerArgs {
+            address: " 176.57.171.49:29500 ".to_owned(),
+            allowed_client_mods: vec!["Azumatt-Where_You_At".to_owned(), "  ".to_owned()],
+            ..Default::default()
+        };
+        let entry = server_entry(&server).unwrap();
+        assert_eq!(
+            entry,
+            serde_json::json!({
+                "address": "176.57.171.49:29500",
+                "allowed_client_mods": ["Azumatt-Where_You_At"]
+            })
+        );
+
+        // the app reads it back the same way it reads a downloaded pack
+        let info: crate::profile::pack_server::ServerInfo =
+            serde_json::from_value(entry).unwrap();
+        assert_eq!(info.address.as_deref(), Some("176.57.171.49:29500"));
+        assert_eq!(info.allowed_client_mods, ["Azumatt-Where_You_At"]);
     }
 }

@@ -52,6 +52,20 @@
 	let packMods: PackMod[] = $state([]);
 	let optionalSearch = $state('');
 
+	// Modpack Edition: the manifest's `server` object (lists one mod per line)
+	let serverName = $state('');
+	let serverAddress = $state('');
+	let serverDiscord = $state('');
+	let allowedClientMods = $state('');
+	let blockedClientMods = $state('');
+
+	const toLines = (list: string[] | undefined) => (list ?? []).join('\n');
+	const fromLines = (text: string) =>
+		text
+			.split(/[\n,]/)
+			.map((line) => line.trim())
+			.filter((line) => line.length > 0);
+
 	const isOptional = (mod: PackMod) =>
 		optionalMods.some((name) => name.toLowerCase() === mod.fullName.toLowerCase());
 
@@ -133,6 +147,11 @@
 		includeFiles = new SvelteMap(Object.entries(args.includeFileMap));
 		backend = args.backend;
 		optionalMods = args.optionalMods ?? [];
+		serverName = args.server?.name ?? '';
+		serverAddress = args.server?.address ?? '';
+		serverDiscord = args.server?.discord ?? '';
+		allowedClientMods = toLines(args.server?.allowedClientMods);
+		blockedClientMods = toLines(args.server?.blockedClientMods);
 		packMods = info.mods;
 		hexiumExclusive = info.hexiumExclusive;
 
@@ -228,7 +247,14 @@
 			includeFileMap: includeFiles,
 			categories: selectedCategories,
 			backend,
-			optionalMods
+			optionalMods,
+			server: {
+				name: serverName,
+				address: serverAddress,
+				discord: serverDiscord,
+				allowedClientMods: fromLines(allowedClientMods),
+				blockedClientMods: fromLines(blockedClientMods)
+			}
 		};
 	}
 
@@ -474,6 +500,66 @@
 					</div>
 				{/each}
 			</div>
+		</FormField>
+
+		<!-- Modpack Edition: the manifest's server object, for the Server page -->
+		<FormField
+			label="Server name"
+			description="Shown on the Server page. Leave the server fields empty if the pack isn't for a particular server."
+		>
+			<InputField
+				onchange={saveArgs}
+				bind:value={serverName}
+				placeholder="My Valheim Server"
+				class="w-full"
+			/>
+		</FormField>
+
+		<FormField
+			label="Server address"
+			description="The address players join with, as host:port. The Server page uses it to show whether the server is up, players online and the game version."
+		>
+			<InputField
+				onchange={saveArgs}
+				bind:value={serverAddress}
+				placeholder="176.57.171.49:29500"
+				pattern="^[^\s:]+:\d+$"
+				class="w-full"
+			/>
+		</FormField>
+
+		<FormField label="Server Discord" description="An invite link shown on the Server page.">
+			<InputField
+				onchange={saveArgs}
+				bind:value={serverDiscord}
+				placeholder="https://discord.gg/your-invite"
+				pattern={URL_PATTERN}
+				class="w-full"
+			/>
+		</FormField>
+
+		<FormField
+			label="Allowed client mods"
+			description="Extra mods (not in the pack) the server accepts, one Owner-Name per line, like Azumatt-Where_You_At. Players with other extra mods are warned before launch."
+		>
+			<ResizableInputField
+				onchange={saveArgs}
+				bind:value={allowedClientMods}
+				placeholder="Azumatt-Where_You_At"
+				mono={true}
+			/>
+		</FormField>
+
+		<FormField
+			label="Blocked client mods"
+			description="Mods the server refuses, one Owner-Name per line. Players who have one are warned before launch."
+		>
+			<ResizableInputField
+				onchange={saveArgs}
+				bind:value={blockedClientMods}
+				placeholder="JereKuusela-Server_devcommands"
+				mono={true}
+			/>
 		</FormField>
 
 		<FormField
