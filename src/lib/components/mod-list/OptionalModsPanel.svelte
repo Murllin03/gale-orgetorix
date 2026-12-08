@@ -3,7 +3,14 @@
 	// apart from the required ones. Installed optional mods can be toggled and
 	// removed like any other; the ones the user doesn't have stay listed with
 	// an Add button, so it's always clear what the pack offers.
-	import type { AvailableUpdate, ModContextItem, OptionalMod, ProfileMod } from '$lib/types';
+	import type {
+		AvailableUpdate,
+		ListItem,
+		ModContextItem,
+		OptionalMod,
+		ProfileMod
+	} from '$lib/types';
+	import ReorderableList from '$lib/components/profile/ReorderableList.svelte';
 	import Icon from '@iconify/svelte';
 	import ProfileModListItem from './ProfileModListItem.svelte';
 	import ProfileModListItemNoContext from './ProfileModListItemNoContext.svelte';
@@ -11,7 +18,9 @@
 	import { PersistedState } from '$lib/state/persisted-state.svelte';
 
 	type Props = {
-		installed: ProfileMod[];
+		items: ListItem[];
+		onmove: (item: ListItem, fromIndex: number, toIndex: number) => void;
+		reorderable: boolean;
 		available: OptionalMod[];
 		locked: boolean;
 		contextItems: ModContextItem<ProfileMod>[];
@@ -23,7 +32,9 @@
 	};
 
 	let {
-		installed,
+		items = $bindable(),
+		onmove,
+		reorderable,
 		available,
 		locked,
 		contextItems,
@@ -38,7 +49,10 @@
 
 	let adding: Set<string> = $state(new Set());
 
-	let total = $derived(installed.length + available.length);
+	let installedCount = $derived(items.length);
+	let total = $derived(installedCount + available.length);
+	// the reorderable list needs a fixed height: up to 4 rows, then it scrolls
+	let listHeight = $derived(`${Math.min(installedCount, 4) * 58}px`);
 
 	async function add(mod: OptionalMod) {
 		adding = new Set(adding).add(mod.data.uuid);
@@ -78,7 +92,7 @@
 			/>
 			<span class="font-semibold">Optional mods</span>
 			<span class="text-primary-500 dark:text-primary-400 text-sm">
-				{installed.length} of {total} installed
+				{installedCount} of {total} installed
 			</span>
 			<span class="text-primary-500 dark:text-primary-400 ml-auto hidden truncate text-xs md:block">
 				Your modpack offers these but doesn't require them. Add or remove them any time.
@@ -87,23 +101,27 @@
 
 		{#if expanded.current}
 			<div class="overflow-y-auto py-1">
-				{#each installed as mod, index (mod.data.uuid)}
-					<ProfileModListItem
-						{mod}
-						{index}
-						{locked}
-						{contextItems}
-						update={updates.get(mod.data.uuid)}
-						selected={selectedUuid === mod.data.uuid}
-						ontoggle={(newState) => ontoggle(mod, newState)}
-						onclick={() => onselect(mod)}
-					/>
-				{/each}
+				{#if installedCount > 0}
+					<ReorderableList bind:items {onmove} {reorderable} height={listHeight}>
+						{#snippet mod({ mod, index })}
+							<ProfileModListItem
+								{mod}
+								{index}
+								{locked}
+								{contextItems}
+								update={updates.get(mod.data.uuid)}
+								selected={selectedUuid === mod.data.uuid}
+								ontoggle={(newState) => ontoggle(mod, newState)}
+								onclick={() => onselect(mod)}
+							/>
+						{/snippet}
+					</ReorderableList>
+				{/if}
 
 				{#each available as mod, i (mod.data.uuid)}
 					<ProfileModListItemNoContext
 						mod={asProfileMod(mod)}
-						index={installed.length + i}
+						index={installedCount + i}
 						class="cursor-default opacity-60 hover:opacity-100"
 					>
 						{#snippet trailing()}

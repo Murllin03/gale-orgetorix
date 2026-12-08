@@ -134,7 +134,7 @@
 	let unknownMods: Dependant[] = $state([]);
 	// Orgetorix build: optional modpack mods get their own section, so the
 	// main list only holds required ones
-	let optionalInstalled: ProfileMod[] = $state([]);
+	let optionalItems: ListItem[] = $state([]);
 	let optionalAvailable: OptionalMod[] = $state([]);
 	// uuids of every listed mod in display order, optional ones included,
 	// so reordering the main list can step over the optional mods it hides
@@ -175,8 +175,15 @@
 			);
 
 			mods = result.mods;
-			items = result.mods.filter((mod) => !mod.optional).map((mod) => ({ type: 'mod', mod }));
-			optionalInstalled = result.mods.filter((mod) => mod.optional);
+			// modpacks always head the list
+			const required = result.mods.filter((mod) => !mod.optional);
+			items = [
+				...required.filter((mod) => isModpack(mod)),
+				...required.filter((mod) => !isModpack(mod))
+			].map((mod) => ({ type: 'mod', mod }));
+			optionalItems = result.mods
+				.filter((mod) => mod.optional)
+				.map((mod) => ({ type: 'mod', mod }));
 			optionalAvailable = filterAvailable(result.optionalAvailable ?? []);
 			fullOrder = result.mods.map((mod) => mod.data.uuid);
 			totalModCount = result.totalModCount;
@@ -306,13 +313,19 @@
 		}
 	}
 
-	async function onmove(item: ListItem, fromIndex: number, toIndex: number) {
+	const onmove = (item: ListItem, fromIndex: number, toIndex: number) =>
+		moveIn(items, item, fromIndex, toIndex);
+	const onmoveOptional = (item: ListItem, fromIndex: number, toIndex: number) =>
+		moveIn(optionalItems, item, fromIndex, toIndex);
+
+	async function moveIn(list: ListItem[], item: ListItem, fromIndex: number, toIndex: number) {
 		if (item.type !== 'mod') return;
 
-		// `items` (already rearranged) hides optional mods, so measure the move
-		// in the full order: the mod takes the place of the neighbour it passed
+		// `list` (already rearranged) shows only some of the mods, in its own
+		// order, so measure the move in the profile's order: the mod takes the
+		// place of the neighbour it passed
 		const uuid = item.mod.data.uuid;
-		const passed = items[toIndex + (toIndex > fromIndex ? -1 : 1)];
+		const passed = list[toIndex + (toIndex > fromIndex ? -1 : 1)];
 		const from = fullOrder.indexOf(uuid);
 		const to = passed?.type === 'mod' ? fullOrder.indexOf(passed.mod.data.uuid) : -1;
 
@@ -385,7 +398,7 @@
 				</HelpCard>
 			{/if}
 		{:else}
-			<ReorderableList bind:items {onmove} {reorderable}>
+			<ReorderableList bind:items {onmove} {reorderable} fixed={isModpack}>
 				{#snippet mod({ mod, index })}
 					<ProfileModListItem
 						{mod}
@@ -401,7 +414,9 @@
 			</ReorderableList>
 
 			<OptionalModsPanel
-				installed={optionalInstalled}
+				bind:items={optionalItems}
+				onmove={onmoveOptional}
+				{reorderable}
 				available={optionalAvailable}
 				{locked}
 				{contextItems}

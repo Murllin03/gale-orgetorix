@@ -13,9 +13,13 @@
 		mod: Snippet<[{ mod: ProfileMod; index: number }]>;
 		onmove?: (item: ListItem, fromIndex: number, toIndex: number) => void;
 		reorderable?: boolean;
+		/** Orgetorix build: CSS height of the list (default fills the parent). */
+		height?: string;
+		/** Orgetorix build: items that can't be dragged (they stay where they are). */
+		fixed?: (mod: ProfileMod) => boolean;
 	};
 
-	let { items = $bindable(), mod, onmove, reorderable = true }: Props = $props();
+	let { items = $bindable(), mod, onmove, reorderable = true, height, fixed }: Props = $props();
 
 	let hovering: ListItem | null = $state(null);
 
@@ -37,6 +41,12 @@
 			return;
 		}
 
+		// Orgetorix build: nothing passes a fixed item (the modpack stays on top)
+		const targetItem = items[toIndex];
+		if (fixed && targetItem.type === 'mod' && fixed(targetItem.mod)) {
+			return;
+		}
+
 		const newItems = [...items];
 		const [removed] = newItems.splice(fromIndex, 1);
 		newItems.splice(toIndex, 0, removed);
@@ -55,14 +65,19 @@
 		})
 	]}
 >
-	<VirtualList {items} rowId={(item) => itemId(item)} itemHeight={58}>
+	<VirtualList {items} {height} rowId={(item) => itemId(item)} itemHeight={58}>
 		{#snippet children({ item, index })}
 			{@const hovered = item === hovering}
 
 			{#if item.type === 'folder'}
 				<!-- <ReorderableFolder folder={item.folder} {index} {hovered} /> -->
 			{:else}
-				<ReorderableMod mod={item.mod} {index} {hovered} disabled={!reorderable}>
+				<ReorderableMod
+					mod={item.mod}
+					{index}
+					{hovered}
+					disabled={!reorderable || (fixed?.(item.mod) ?? false)}
+				>
 					{@render mod({ mod: item.mod, index })}
 				</ReorderableMod>
 			{/if}
