@@ -9,7 +9,7 @@ An **unofficial** edition of [Gale](https://github.com/Kesomannen/gale) by Kesom
 - **Resync with modpack.** Right-click a modpack → *Resync with modpack* puts the profile back to that pack's versions: reinstalls mods you removed and undoes mods you upgraded or downgraded. Disabled mods stay disabled.
 - **Optional mods.** Pack authors can mark mods optional (see below). They're listed in their own section under the main list, where you add or remove them whenever you like; mods you removed stay removed when the pack updates.
 - **Modpacks stay at the top** of the mod list.
-- **Warns before launching** when a modpack is out of date or mods are off the pack's versions, with Update and Resync buttons right there.
+- **Warns before launching** when a modpack is out of date, mods are off the pack's versions, or extra mods would be refused by the pack's server, with Update and Resync buttons right there.
 - **Server page (Valheim).** For packs that name their server: live status, players online, the pack's known issues and changelog, and a check of extra client mods against the server's allowed and blocked lists. See [docs/modpack-server.md](docs/modpack-server.md).
 - **Ordinary updates bring their dependencies along.** Updating any mod also upgrades dependencies you have at an older version than it needs. It never downgrades them.
 - "Update all" is unchanged: it updates every mod to its newest version, which can put you ahead of a modpack. Use the modpack's own update (or Resync) when you play on a modpack server.
@@ -30,7 +30,7 @@ Both extras are plain keys in the pack's manifest.json, which other mod managers
 
 1. **[Download the installer](https://github.com/Murllin03/modpack-edition-for-gale/releases/latest/download/Modpack-Edition-for-Gale-Setup.exe)** (always the newest version; also on the [releases page](https://github.com/Murllin03/modpack-edition-for-gale/releases/latest)).
 2. Run it. Windows SmartScreen may warn that the installer is unrecognised (it isn't code-signed, and it's new): click *More info* → *Run anyway*. You only see this once; later updates install from inside the app.
-3. Open **Modpack Edition for Gale** from the Start menu. The first time, it offers to copy your profiles, mods and settings from official Gale. Copying takes a few seconds and uses almost no extra disk space (large mod files are shared, settings files are copied), and official Gale's data isn't changed. Or start empty and install your modpack again.
+3. Open **Modpack Edition for Gale** from the Start menu. The first time, it offers to copy your profiles, mods and settings from official Gale. A progress window shows while it copies; it takes a few seconds and uses almost no extra disk space (large mod files are shared, settings files are copied), and official Gale's data isn't changed. Or start empty and install your modpack again.
 
 It installs to its own folder with its own data (`%APPDATA%\com.modpackedition.gale`), so it never changes official Gale or its profiles. Both apps answer the *Install with Mod Manager* buttons on Thunderstore and Hexium; whichever you opened last handles them. To remove it, uninstall *Modpack Edition for Gale* in Windows settings.
 
