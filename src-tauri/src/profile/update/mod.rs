@@ -251,7 +251,7 @@ async fn install_updates(
     // the change went through before removing what they dropped
     let data_dir = app.lock_prefs().data_dir.to_path_buf();
 
-    let (pack_targets, left_out) = {
+    let (pack_targets, left_out, held) = {
         let manager = app.lock_manager();
         let thunderstore = app.lock_thunderstore();
         let (_, profile) = manager.profile_by_id(profile_id)?;
@@ -267,16 +267,16 @@ async fn install_updates(
             .map(|install| (install.uuid(), install.mod_id().version_uuid))
             .collect_vec();
 
-        let left_out = profile.add_modpack_pins(&mut installs, &thunderstore, &data_dir)?;
+        let pins = profile.add_modpack_pins(&mut installs, &thunderstore, &data_dir)?;
 
-        (pack_targets, left_out)
+        (pack_targets, pins.left_out, pins.held)
     };
 
     app.install_queue()
         .install_with_deps(
             installs,
             profile_id,
-            update_options().skip_missing(left_out.clone()),
+            update_options().skip_missing(left_out.clone()).hold(held),
             true,
             app,
         )?

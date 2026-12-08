@@ -217,6 +217,7 @@ impl InstallQueueLock<'_> {
 
             let upgrade_deps = options.upgrade_deps;
             let skip_missing = &options.skip_missing;
+            let held = &options.held;
 
             // find the missing (and, if enabled, outdated) dependencies of each mod
             // and flatten them into one vec
@@ -234,6 +235,17 @@ impl InstallQueueLock<'_> {
                         .then(|| {
                             profile
                                 .outdated_deps(borrowed.dependencies(), &thunderstore)
+                                .filter(|(dep, installed)| {
+                                    let keep = held.contains(&dep.package.uuid);
+                                    if keep {
+                                        info!(
+                                            installed = %installed.ident(),
+                                            wanted = %dep.ident(),
+                                            "keeping modpack version of dependency"
+                                        );
+                                    }
+                                    !keep
+                                })
                                 .map(|(dep, installed)| {
                                     info!(
                                         from = %installed.ident(),

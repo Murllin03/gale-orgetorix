@@ -16,7 +16,7 @@ pub async fn install_mod(id: ModId, app: AppHandle) -> Result<()> {
 
     let data_dir = app.lock_prefs().data_dir.to_path_buf();
 
-    let (profile_id, installs) = {
+    let (profile_id, installs, held) = {
         let manager = app.lock_manager();
         let thunderstore = app.lock_thunderstore();
         let profile = manager.active_profile();
@@ -30,9 +30,9 @@ pub async fn install_mod(id: ModId, app: AppHandle) -> Result<()> {
         // even if some are already in the profile at other versions
         let mut installs = vec![install];
         // (a pack that isn't installed yet leaves no optional mods out)
-        profile.add_modpack_pins(&mut installs, &thunderstore, &data_dir)?;
+        let pins = profile.add_modpack_pins(&mut installs, &thunderstore, &data_dir)?;
 
-        (profile.id, installs)
+        (profile.id, installs, pins.held)
     };
 
     app.install_queue()
@@ -41,6 +41,7 @@ pub async fn install_mod(id: ModId, app: AppHandle) -> Result<()> {
             profile_id,
             InstallOptions::default()
                 .upgrade_outdated_deps()
+                .hold(held)
                 .before_install(Box::new(|install, profile| {
                     // the mod itself is never installed here (checked above), so this
                     // only removes the old version of an outdated or pinned dependency

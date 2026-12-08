@@ -75,9 +75,17 @@ pub struct InstallOptions {
     /// Modpack Edition: missing dependencies not to queue (optional modpack
     /// mods the user removed). Mods listed in the batch itself are unaffected.
     skip_missing: HashSet<Uuid>,
+    /// Modpack Edition: installed dependencies never to upgrade, because a
+    /// modpack decides their version. Mods listed in the batch are unaffected.
+    held: HashSet<Uuid>,
 }
 
 impl InstallOptions {
+    pub fn hold(mut self, uuids: HashSet<Uuid>) -> Self {
+        self.held = uuids;
+        self
+    }
+
     pub fn skip_missing(mut self, uuids: HashSet<Uuid>) -> Self {
         self.skip_missing = uuids;
         self

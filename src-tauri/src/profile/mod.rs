@@ -55,6 +55,14 @@ pub(crate) struct PackClaim<'a> {
 
 pub(crate) type PackClaims<'a> = HashMap<Uuid, PackClaim<'a>>;
 
+/// Modpack Edition: what [`Profile::add_modpack_pins`] tells the install queue.
+pub(crate) struct PinsResult {
+    /// Optional modpack mods the user removed: not queued as missing dependencies.
+    pub left_out: HashSet<Uuid>,
+    /// Mods a modpack decides the version of: never upgraded as dependencies.
+    pub held: HashSet<Uuid>,
+}
+
 #[derive(Debug)]
 pub struct ModManager {
     /// Holds all the currently managed games.
@@ -473,14 +481,15 @@ impl Profile {
     /// it pins. Other updates of pinned mods in the same batch are dropped, so
     /// "Update all" can't push a modpack's mods ahead of the pack.
     ///
-    /// Returns the optional mods left out (see [`Self::optional_left_out`]),
-    /// which must also be kept out of the batch's dependencies.
+    /// Returns what the batch's dependency resolution must respect: the
+    /// optional mods left out (see [`Self::optional_left_out`]) and the mods
+    /// modpacks decide, which a dependency must never upgrade.
     fn add_modpack_pins(
         &self,
         installs: &mut Vec<install::ModInstall>,
         thunderstore: &Thunderstore,
         data_dir: &Path,
-    ) -> Result<HashSet<Uuid>> {
+    ) -> Result<PinsResult> {
         let mut packs = Vec::new();
         for install in installs.iter() {
             let borrowed = install.mod_id().borrow(thunderstore)?;
@@ -490,7 +499,11 @@ impl Profile {
         }
 
         if packs.is_empty() {
-            return Ok(HashSet::new());
+            let claims = Self::pack_claims(&self.top_packs(thunderstore), thunderstore);
+            return Ok(PinsResult {
+                left_out: HashSet::new(),
+                held: claims.into_keys().collect(),
+            });
         }
 
         let mut pinned_uuids = HashSet::new();
@@ -536,7 +549,10 @@ impl Profile {
         installs.retain(|install| !pinned_uuids.contains(&install.uuid()));
         installs.extend(pin_installs);
 
-        Ok(skip)
+        Ok(PinsResult {
+            left_out: skip,
+            held: claims.into_keys().collect(),
+        })
     }
 
     /// Modpack Edition: the mods `pack` marks optional (see [`optional`]),
