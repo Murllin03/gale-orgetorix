@@ -75,7 +75,7 @@
 @theme {
 	--font-mono: 'Roboto Mono', monospace;
 
-	/* Orgetorix build: iron and copper, matching the Orgetorix mod icons (same as iron/copper in default-colors.ts) */
+	/* Modpack Edition: iron and copper, matching the app icon (same as iron/copper in default-colors.ts) */
 	--color-primary-50: oklch(0.98 0.003 75);
 	--color-primary-100: oklch(0.955 0.006 70);
 	--color-primary-200: oklch(0.91 0.01 65);

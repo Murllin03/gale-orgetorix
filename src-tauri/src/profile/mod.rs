@@ -34,7 +34,7 @@ pub mod update;
 
 mod actions;
 pub mod optional;
-pub mod orgetorix_server;
+pub mod server_status;
 pub mod pack_server;
 mod query;
 
@@ -501,7 +501,7 @@ impl Profile {
         Ok(skip)
     }
 
-    /// Orgetorix build: the mods `pack` marks optional (see [`optional`]),
+    /// Modpack Edition: the mods `pack` marks optional (see [`optional`]),
     /// following nested modpacks.
     fn modpack_optional(
         pack: BorrowedMod<'_>,
@@ -527,7 +527,7 @@ impl Profile {
             .collect()
     }
 
-    /// Orgetorix build: the optional mods a change to `pack` (a new install,
+    /// Modpack Edition: the optional mods a change to `pack` (a new install,
     /// update, version change or resync) leaves out: those the installed
     /// version of the pack already listed, marked optional by it or by `pack`,
     /// that the profile doesn't have, because the user removed them. A new
@@ -561,7 +561,7 @@ impl Profile {
             .collect()
     }
 
-    /// Orgetorix build: the mods the profile's installed modpacks mark optional.
+    /// Modpack Edition: the mods the profile's installed modpacks mark optional.
     pub fn optional_mods(&self, thunderstore: &Thunderstore, data_dir: &Path) -> HashSet<Uuid> {
         self.thunderstore_mods()
             .filter_map(|(ts_mod, _)| ts_mod.id.borrow(thunderstore).ok())
@@ -570,7 +570,7 @@ impl Profile {
             .collect()
     }
 
-    /// Orgetorix build: the optional mods the profile's installed modpacks
+    /// Modpack Edition: the optional mods the profile's installed modpacks
     /// offer that aren't installed, at the versions the packs pin, each with
     /// the name of the pack offering it.
     pub fn optional_available<'a>(
@@ -902,7 +902,7 @@ impl ManagedGame {
 
     pub fn update_window_title(&self, app: &AppHandle) -> Result<()> {
         let title = format!(
-            "{} | {} - Gale (Orgetorix build)",
+            "{} | {} - Modpack Edition for Gale",
             self.active_profile().name,
             self.game.name
         );
@@ -930,9 +930,7 @@ impl ManagedGame {
 
 impl ModManager {
     pub fn create(data: db::SaveData, prefs: &Prefs, db: &Db) -> Result<Self> {
-        // Orgetorix build: Valheim only. Profiles of other games stay saved
-        // but out of reach.
-        const VALHEIM_SLUG: &str = "valheim";
+        const DEFAULT_GAME_SLUG: &str = "among-us";
 
         let db::SaveData {
             manager,
@@ -940,8 +938,10 @@ impl ModManager {
             profiles,
         } = data;
 
-        let _ = manager.active_game_slug;
-        let active_game = game::from_slug(VALHEIM_SLUG).unwrap();
+        let active_game = manager
+            .active_game_slug
+            .and_then(|slug| game::from_slug(&slug))
+            .unwrap_or_else(|| game::from_slug(DEFAULT_GAME_SLUG).unwrap());
 
         let mut manager = Self {
             active_game,
@@ -976,7 +976,7 @@ impl ModManager {
                 continue;
             };
 
-            // Orgetorix build: copied profiles keep local mod icons pointing
+            // Modpack Edition: copied profiles keep local mod icons pointing
             // at official Gale's folder
             let mut mods = saved_profile.mods;
             crate::official_import::repair_local_icons(&path, &mut mods);

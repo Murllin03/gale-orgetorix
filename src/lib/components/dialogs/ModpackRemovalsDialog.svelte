@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Orgetorix build: shown when a modpack update drops mods (see modpackRemovals).
+	// Modpack Edition: shown when a modpack update drops mods (see modpackRemovals).
 	import Button from '$lib/components/ui/Button.svelte';
 	import Checklist from '$lib/components/ui/Checklist.svelte';
 	import ConfirmDialog from '$lib/components/ui/ConfirmDialog.svelte';

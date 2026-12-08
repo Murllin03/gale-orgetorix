@@ -14,7 +14,7 @@
 	import { type ContextItem } from '$lib/types';
 	import { PersistedState } from '$lib/state/persisted-state.svelte';
 	import DedicatedServerDialog from '$lib/components/dialogs/DedicatedServerDialog.svelte';
-	import { launchProblems, launchWarning } from '$lib/state/orgetorixServer.svelte';
+	import { launchProblems, launchWarning } from '$lib/state/serverStatus.svelte';
 
 	type Mode = 'vanilla' | 'modded' | 'server';
 
@@ -76,7 +76,7 @@
 			return;
 		}
 
-		// Orgetorix build: warn if a modpack is outdated or its server would refuse mods
+		// Modpack Edition: warn if a modpack is outdated or its server would refuse mods
 		if (mode.current === 'modded') {
 			const problems = await launchProblems();
 			if (problems.length > 0 && !(await launchWarning.ask(problems))) return;

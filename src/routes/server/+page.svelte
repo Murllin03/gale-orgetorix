@@ -1,15 +1,15 @@
 <script lang="ts">
-	// Orgetorix build: the Server page. One card per modpack in the active
+	// Modpack Edition: the Server page. One card per modpack in the active
 	// profile, all from the pack itself: its newest version is the one to be
 	// on, its README's "Known issues" section and its CHANGELOG are shown, and
 	// the `server` details in its manifest add the live status and the
 	// client-mod rules.
 	import * as api from '$lib/api';
-	import type { Compat, PackServer, ServerStatus } from '$lib/api/orgetorixServer';
+	import type { Compat, PackServer, ServerStatus } from '$lib/api/serverStatus';
 	import Button from '$lib/components/ui/Button.svelte';
 	import Link from '$lib/components/ui/Link.svelte';
 	import Markdown from '$lib/components/ui/Markdown.svelte';
-	import * as orgServer from '$lib/state/orgetorixServer.svelte';
+	import * as serverChecks from '$lib/state/serverStatus.svelte';
 	import profiles from '$lib/state/profile.svelte';
 	import { pushInfoToast } from '$lib/toast';
 	import Icon from '@iconify/svelte';
@@ -34,7 +34,7 @@
 	async function refresh() {
 		loading = true;
 		try {
-			packs = await api.orgetorixServer.getPackServers();
+			packs = await api.serverStatus.getPackServers();
 		} catch {
 			packs = [];
 		} finally {
@@ -57,7 +57,7 @@
 		try {
 			live[pack.fullName] = {
 				state: 'online',
-				status: await api.orgetorixServer.queryStatus(address)
+				status: await api.serverStatus.queryStatus(address)
 			};
 		} catch (err) {
 			live[pack.fullName] = {
@@ -88,7 +88,7 @@
 	async function refreshCompat() {
 		for (const pack of packs) {
 			try {
-				compat[pack.fullName] = await api.orgetorixServer.checkCompat(pack);
+				compat[pack.fullName] = await api.serverStatus.checkCompat(pack);
 			} catch {
 				compat[pack.fullName] = null;
 			}
@@ -123,7 +123,7 @@
 	async function update(pack: PackServer) {
 		updating = pack.fullName;
 		try {
-			if (await orgServer.updatePack(pack)) {
+			if (await serverChecks.updatePack(pack)) {
 				pushInfoToast({ message: `${pack.name} is now on ${pack.latestVersion}.` });
 			}
 			await refresh();
@@ -135,7 +135,7 @@
 	async function resync(pack: PackServer) {
 		updating = pack.fullName;
 		try {
-			const changed = await orgServer.resyncPack(pack);
+			const changed = await serverChecks.resyncPack(pack);
 			pushInfoToast({
 				message: `Changed ${changed} mod${changed === 1 ? '' : 's'} to match ${pack.name}.`
 			});
@@ -243,7 +243,7 @@
 					</h3>
 
 					<div class="flex flex-col gap-1.5">
-						{#if !orgServer.isOutdated(pack)}
+						{#if !serverChecks.isOutdated(pack)}
 							<p class="text-green-700 dark:text-green-400">
 								<Icon icon="mdi:check-circle" class="mr-1 inline" />
 								{pack.name}
@@ -266,13 +266,13 @@
 							</div>
 						{/if}
 
-						{#if check && check.offPin.length > 0 && !orgServer.isOutdated(pack)}
+						{#if check && check.offPin.length > 0 && !serverChecks.isOutdated(pack)}
 							<div class="flex flex-wrap items-center gap-2">
 								<p class="text-red-600 dark:text-red-400">
 									<Icon icon="mdi:close-circle" class="mr-1 inline" />
 									{check.offPin.length === 1 ? "A mod isn't" : `${check.offPin.length} mods aren't`} at
 									the version the modpack uses:
-									<b>{check.offPin.map(orgServer.describeOffPin).join(', ')}</b>
+									<b>{check.offPin.map(serverChecks.describeOffPin).join(', ')}</b>
 								</p>
 								<Button icon="mdi:sync" loading={updating === key} onclick={() => resync(pack)}>
 									Resync

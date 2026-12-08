@@ -70,9 +70,6 @@ impl Cli {
 
         if let Some(slug) = &game {
             let game = game::from_slug(slug).ok_or_eyre("unknown game slug")?;
-            if &*game.slug != "valheim" {
-                eyre::bail!("this build only manages Valheim");
-            }
 
             manager
                 .set_active_game(game, app)

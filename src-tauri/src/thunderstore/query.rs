@@ -255,7 +255,7 @@ impl From<LocalMod> for FrontendMod {
             file_size,
             uuid,
             dependencies,
-            // Orgetorix build: a disabled mod's files are renamed to .old,
+            // Modpack Edition: a disabled mod's files are renamed to .old,
             // its icon included
             icon: icon.map(|icon| {
                 let mut old = icon.clone().into_os_string();

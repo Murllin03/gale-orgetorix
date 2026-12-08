@@ -13,9 +13,9 @@
 		mod: Snippet<[{ mod: ProfileMod; index: number }]>;
 		onmove?: (item: ListItem, fromIndex: number, toIndex: number) => void;
 		reorderable?: boolean;
-		/** Orgetorix build: CSS height of the list (default fills the parent). */
+		/** Modpack Edition: CSS height of the list (default fills the parent). */
 		height?: string;
-		/** Orgetorix build: items that can't be dragged (they stay where they are). */
+		/** Modpack Edition: items that can't be dragged (they stay where they are). */
 		fixed?: (mod: ProfileMod) => boolean;
 	};
 
@@ -41,7 +41,7 @@
 			return;
 		}
 
-		// Orgetorix build: nothing passes a fixed item (the modpack stays on top)
+		// Modpack Edition: nothing passes a fixed item (the modpack stays on top)
 		const targetItem = items[toIndex];
 		if (fixed && targetItem.type === 'mod' && fixed(targetItem.mod)) {
 			return;

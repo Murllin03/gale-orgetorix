@@ -195,7 +195,7 @@
 			items: [
 				{
 					text: m.menuBar_help_item_1(),
-					onclick: () => shellOpen('https://github.com/Murllin03/gale-orgetorix/issues/')
+					onclick: () => shellOpen('https://github.com/Murllin03/modpack-edition-for-gale/issues/')
 				},
 				{
 					text: m.menuBar_help_item_2(),
@@ -473,8 +473,8 @@
 	class:hidden={useNativeMenu.current}
 >
 	<Menubar.Root class="flex items-center py-1">
-		<!-- Orgetorix build: the Orgetorix emblem in place of Gale's logo -->
-		<img src="/orgetorix.png" alt="" class="mr-2 ml-6 size-6" draggable="false" />
+		<!-- Modpack Edition: the app icon in place of Gale's logo -->
+		<img src="/app-icon.png" alt="" class="mr-2 ml-6 size-6" draggable="false" />
 
 		{#each submenus as submenu}
 			<MenubarMenu label={submenu.text}>

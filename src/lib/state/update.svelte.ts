@@ -8,7 +8,7 @@ class UpdateState {
 	refresh = async () => {
 		if (this.isChecking) return;
 
-		// Orgetorix build: updates come from this fork's GitHub releases
+		// Modpack Edition: updates come from this fork's GitHub releases
 		// (endpoint and key in tauri.conf.json), not from official Gale.
 		this.isChecking = true;
 		this.next = await check();

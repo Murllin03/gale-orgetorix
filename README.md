@@ -1,35 +1,50 @@
-# Gale (Orgetorix build)
+# Modpack Edition for Gale
 
-An **unofficial** build of [Gale](https://github.com/Kesomannen/gale) by Kesomannen, with fixes for modpacks. It is not made or supported by Gale's developer: please report problems with this build [here](https://github.com/Murllin03/gale-orgetorix/issues), not to Gale.
+An **unofficial** edition of [Gale](https://github.com/Kesomannen/gale) by Kesomannen, made for people who play modpacks. It works with every game Gale supports. It is not made or supported by Gale's developer: please report problems with it [here](https://github.com/Murllin03/modpack-edition-for-gale/issues), not to Gale.
 
 ## What's different
 
-- **Updating a modpack updates all of its mods.** In official Gale, updating a modpack only updates the pack itself and leaves the mods inside it on their old versions, so you have to update each one by hand. Here, updating a modpack (or changing its version, or installing it into a profile) brings every mod in the pack to exactly the version the pack lists, so you match what the server expects (Valheim servers with version checks reject players who are ahead of or behind the pack). Mods a pack lists that can't be found are skipped instead of failing the update. Works for Thunderstore and Hexium modpacks.
+- **Updating a modpack updates all of its mods.** In official Gale, updating a modpack only updates the pack itself and leaves the mods inside it on their old versions. Here, updating a modpack (or changing its version, or installing it into a profile) brings every mod in the pack to exactly the version the pack lists, so you match what the server expects. Mods a pack lists that can't be found are skipped instead of failing the update. Works for Thunderstore and Hexium modpacks.
+- **Asks before removing mods.** When a pack update drops mods, you choose which of them to remove.
 - **Resync with modpack.** Right-click a modpack → *Resync with modpack* puts the profile back to that pack's versions: reinstalls mods you removed and undoes mods you upgraded or downgraded. Disabled mods stay disabled.
+- **Optional mods.** Pack authors can mark mods optional (see below). They're listed in their own section under the main list, where you add or remove them whenever you like; mods you removed stay removed when the pack updates.
+- **Modpacks stay at the top** of the mod list.
+- **Warns before launching** when a modpack is out of date or mods are off the pack's versions, with Update and Resync buttons right there.
+- **Server page (Valheim).** For packs that name their server: live status, players online, the pack's known issues and changelog, and a check of extra client mods against the server's allowed and blocked lists. See [docs/modpack-server.md](docs/modpack-server.md).
 - **Ordinary updates bring their dependencies along.** Updating any mod also upgrades dependencies you have at an older version than it needs. It never downgrades them.
 - "Update all" is unchanged: it updates every mod to its newest version, which can put you ahead of a modpack. Use the modpack's own update (or Resync) when you play on a modpack server.
-- **Installs next to official Gale** as its own app, *Gale Orgetorix*, with its own profiles. Official Gale is left untouched, and you can keep using both.
-- Updates itself within a day of each new official Gale release. In-app updates come from [this repository's releases](https://github.com/Murllin03/gale-orgetorix/releases), not from official Gale.
+- **Installs next to official Gale** as its own app, with its own profiles. Official Gale is left untouched, and you can keep using both.
+
+### For pack authors
+
+Both extras are plain keys in the pack's manifest.json, which other mod managers ignore:
+
+```json
+"optional_dependencies": ["Azumatt-Where_You_At", "MSchmoecker-VNEI"],
+"server": { "name": "My Server", "address": "203.0.113.5:2456" }
+```
+
+`optional_dependencies` lists mods (as `Owner-Name`, each also kept in `dependencies`) that players may leave out. The `server` object is described in [docs/modpack-server.md](docs/modpack-server.md).
 
 ## Install
 
-1. **[Download the installer](https://github.com/Murllin03/gale-orgetorix/releases/latest/download/Gale-Orgetorix-Setup.exe)** (always the newest version; also on the [releases page](https://github.com/Murllin03/gale-orgetorix/releases/latest)).
+1. **[Download the installer](https://github.com/Murllin03/modpack-edition-for-gale/releases/latest/download/Modpack-Edition-for-Gale-Setup.exe)** (always the newest version; also on the [releases page](https://github.com/Murllin03/modpack-edition-for-gale/releases/latest)).
 2. Run it. Windows SmartScreen may warn that the installer is unrecognised (it isn't code-signed, and it's new): click *More info* → *Run anyway*. You only see this once; later updates install from inside the app.
-3. Open **Gale Orgetorix** from the Start menu. The first time, it offers to copy your profiles, mods and settings from official Gale. Copying takes a few seconds and uses almost no extra disk space (large mod files are shared, settings files are copied), and official Gale's data isn't changed. Or start empty and install your modpack again.
+3. Open **Modpack Edition for Gale** from the Start menu. The first time, it offers to copy your profiles, mods and settings from official Gale. Copying takes a few seconds and uses almost no extra disk space (large mod files are shared, settings files are copied), and official Gale's data isn't changed. Or start empty and install your modpack again.
 
-It installs to its own folder with its own data (`%APPDATA%\com.orgetorix.gale`), so it never changes official Gale or its profiles. Both apps answer the *Install with Mod Manager* buttons on Thunderstore and Hexium; whichever you opened last handles them. To remove it, uninstall *Gale Orgetorix* in Windows settings.
+It installs to its own folder with its own data (`%APPDATA%\com.modpackedition.gale`), so it never changes official Gale or its profiles. Both apps answer the *Install with Mod Manager* buttons on Thunderstore and Hexium; whichever you opened last handles them. To remove it, uninstall *Modpack Edition for Gale* in Windows settings.
 
-Installed a build from before 1.24.0-orgetorix.3? Those replaced official Gale. Install official Gale again ([GitHub](https://github.com/Kesomannen/gale/releases/latest) or [Hexium](https://hexium.gg/mod-manager)) to put it back, then install this.
+It updates itself, from [this repository's releases](https://github.com/Murllin03/modpack-edition-for-gale/releases), within a day of each new official Gale release.
 
 **Checking the download (optional).** Every installer is built by GitHub Actions from the public source in this repository, and GitHub publicly records which commit and workflow produced it (a *build provenance attestation*). With the [GitHub CLI](https://cli.github.com) installed, you can check a downloaded installer:
 
 ```
-gh attestation verify Gale-Orgetorix-Setup.exe --repo Murllin03/gale-orgetorix
+gh attestation verify Modpack-Edition-for-Gale-Setup.exe --repo Murllin03/modpack-edition-for-gale
 ```
 
-If it was built here, this prints the commit and workflow it came from; a tampered or foreign file fails. This works for releases from 1.24.0-orgetorix.2 onwards.
+If it was built here, this prints the commit and workflow it came from; a tampered or foreign file fails.
 
-Changes are kept as small commits on top of each Gale release (branch `orgetorix`). Licensed under GPL-3.0, like Gale.
+Changes are kept as small commits on top of each Gale release. Licensed under GPL-3.0, like Gale.
 
 ---
 

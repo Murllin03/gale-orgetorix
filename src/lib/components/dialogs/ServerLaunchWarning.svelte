@@ -1,9 +1,9 @@
 <script lang="ts">
-	// Orgetorix build: shown before launching when a modpack in the profile is
-	// outdated, or has mods its server refuses (see orgetorixServer.launchProblems).
+	// Modpack Edition: shown before launching when a modpack in the profile is
+	// outdated, or has mods its server refuses (see serverStatus.launchProblems).
 	import Button from '$lib/components/ui/Button.svelte';
 	import Dialog from '$lib/components/ui/Dialog.svelte';
-	import { describeOffPin, launchWarning } from '$lib/state/orgetorixServer.svelte';
+	import { describeOffPin, launchWarning } from '$lib/state/serverStatus.svelte';
 	import Icon from '@iconify/svelte';
 </script>
 

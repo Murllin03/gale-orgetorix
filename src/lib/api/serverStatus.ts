@@ -1,4 +1,4 @@
-// Orgetorix build: the Server page's backend calls.
+// Modpack Edition: the Server page's backend calls.
 import { invoke } from '$lib/invoke';
 import type { Backend } from '$lib/types';
 

@@ -1,4 +1,4 @@
-//! Orgetorix build: this build keeps its own data, separate from official Gale.
+//! Modpack Edition: this build keeps its own data, separate from official Gale.
 //! On the first launch it offers to copy official Gale's profiles over.
 //!
 //! Official Gale's files are only read, never changed: its database is read
@@ -60,7 +60,7 @@ pub fn offer(app: &AppHandle) {
             show(
                 app,
                 format!(
-                    "Couldn't copy your profiles from Gale, so Gale (Orgetorix build) \
+                    "Couldn't copy your profiles from Gale, so Modpack Edition for Gale \
                      will start without them. Official Gale's data wasn't changed.\n\n{err:#}"
                 ),
             );
@@ -74,11 +74,11 @@ fn ask(app: &AppHandle) -> bool {
     let result = app
         .dialog()
         .message(
-            "Gale (Orgetorix build) keeps its own profiles, separate from official Gale, \
+            "Modpack Edition for Gale keeps its own profiles, separate from official Gale, \
              so the two never get in each other's way.\n\n\
              Copy your profiles, mods and settings from Gale now? It takes a few seconds \
              and uses almost no extra disk space. Official Gale's data isn't changed.\n\n\
-             If you start empty, you can install the Orgetorix modpack again from the \
+             If you start empty, you can install your modpacks again from the \
              mod browser.",
         )
         .title("Copy your Gale profiles?")
@@ -100,7 +100,7 @@ fn show(app: &AppHandle, message: String) {
 
     app.dialog()
         .message(message)
-        .title("Gale (Orgetorix build)")
+        .title("Modpack Edition for Gale")
         .blocking_show();
 }
 
@@ -152,7 +152,7 @@ fn copy_into(old_dir: &Path, new_dir: &Path, temp_db: &Path) -> CopyResult {
             .context("failed to read Gale's database version")?;
         ensure!(
             version <= db::latest_schema_version(),
-            "official Gale is newer than this build. Update Gale (Orgetorix build) \
+            "official Gale is newer than this build. Update Modpack Edition for Gale \
              (it updates itself within a day of a new Gale release), then restart it."
         );
 
@@ -175,7 +175,7 @@ fn copy_into(old_dir: &Path, new_dir: &Path, temp_db: &Path) -> CopyResult {
             .unwrap_or_else(|| old_dir.to_path_buf());
 
         // Profiles in Gale's default folder go to this build's default folder.
-        // A custom folder (say D:\Gale) gets a sibling (D:\Gale (Orgetorix build)),
+        // A custom folder (say D:\Gale) gets a sibling (D:\Gale (Modpack Edition)),
         // so the files stay on the same drive and can be hard-linked.
         let new_data_dir = if old_data_dir == old_dir {
             new_dir.to_path_buf()
@@ -184,11 +184,11 @@ fn copy_into(old_dir: &Path, new_dir: &Path, temp_db: &Path) -> CopyResult {
                 .file_name()
                 .ok_or_eyre("Gale's data folder has no name")?
                 .to_owned();
-            name.push(" (Orgetorix build)");
+            name.push(" (Modpack Edition)");
             let dir = old_data_dir.with_file_name(name);
             ensure!(
                 !dir.exists(),
-                "{} already exists. Move or delete it, then restart Gale (Orgetorix build).",
+                "{} already exists. Move or delete it, then restart Modpack Edition for Gale.",
                 dir.display()
             );
             dir
@@ -354,7 +354,7 @@ mod icon_tests {
     #[test]
     fn rebases_icon_into_profile() {
         let dir = tempfile::tempdir().unwrap();
-        let profile_dir = dir.path().join("Orgetorix 22");
+        let profile_dir = dir.path().join("Example Server");
         let plugin = profile_dir.join("BepInEx").join("plugins").join("Upscaler");
         fs::create_dir_all(&plugin).unwrap();
         fs::write(plugin.join("icon.png"), b"png").unwrap();
@@ -362,7 +362,7 @@ mod icon_tests {
         let local = crate::profile::LocalMod {
             name: "Upscaler".into(),
             icon: Some(PathBuf::from(
-                r"C:\old\com.kesomannen.gale\valheim\profiles\Orgetorix 22\BepInEx/plugins\Upscaler\icon.png",
+                r"C:\old\com.kesomannen.gale\valheim\profiles\Example Server\BepInEx/plugins\Upscaler\icon.png",
             )),
             ..serde_json::from_value(serde_json::json!({
                 "name": "Upscaler",
@@ -384,7 +384,7 @@ mod icon_tests {
         // a disabled mod's icon (icon.png.old) is kept too
         fs::rename(plugin.join("icon.png"), plugin.join("icon.png.old")).unwrap();
         if let crate::profile::ProfileModKind::Local(local) = &mut mods[0].kind {
-            local.icon = Some(PathBuf::from("C:/old/profiles/Orgetorix 22/BepInEx/plugins/Upscaler/icon.png"));
+            local.icon = Some(PathBuf::from("C:/old/profiles/Example Server/BepInEx/plugins/Upscaler/icon.png"));
         }
         repair_local_icons(&profile_dir, &mut mods);
         let crate::profile::ProfileModKind::Local(local) = &mods[0].kind else { unreachable!() };

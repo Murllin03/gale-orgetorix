@@ -54,7 +54,7 @@ impl AppState {
 pub fn setup(app: &AppHandle) -> Result<()> {
     let http = create_http_client().context("failed to init http client")?;
 
-    // Orgetorix build: on first launch, offer to copy official Gale's profiles
+    // Modpack Edition: on first launch, offer to copy official Gale's profiles
     crate::official_import::offer(app);
 
     let (db, db_existed) = db::init().context("failed to init database")?;

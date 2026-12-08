@@ -1,4 +1,4 @@
-//! Orgetorix build: optional (greylisted) modpack mods.
+//! Modpack Edition: optional (greylisted) modpack mods.
 //!
 //! A modpack can mark some of the mods it lists as optional by adding an
 //! `optional_dependencies` list to its manifest.json, next to `dependencies`:

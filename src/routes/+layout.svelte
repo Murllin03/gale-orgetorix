@@ -80,7 +80,7 @@
 	</main>
 
 	<InstallModDialog />
-	<!-- Orgetorix build: mounted here so any page (and the launch button) can use them -->
+	<!-- Modpack Edition: mounted here so any page (and the launch button) can use them -->
 	<ModpackRemovalsDialog />
 	<ServerLaunchWarning />
 	<WelcomeDialog />

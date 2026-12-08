@@ -1,10 +1,10 @@
-// Orgetorix build: server checks, shared by the Server page and the
+// Modpack Edition: server checks, shared by the Server page and the
 // pre-launch warning. Everything comes from the profile's modpacks: their
 // newest version is the one to be on, and the `server` details in their
 // manifest add the client-mod rules.
 
 import * as api from '$lib/api';
-import type { Compat, OffPin, PackServer } from '$lib/api/orgetorixServer';
+import type { Compat, OffPin, PackServer } from '$lib/api/serverStatus';
 import * as modpackUpdates from '$lib/state/modpackRemovals.svelte';
 
 export const isOutdated = (pack: PackServer) => pack.installedVersion !== pack.latestVersion;
@@ -54,11 +54,11 @@ function problemsOf(pack: PackServer, compat: Compat | null): LaunchProblem | nu
  * outdated pack, and (for packs that name a server) mods it would refuse. */
 export async function launchProblems(): Promise<LaunchProblem[]> {
 	try {
-		const packs = await api.orgetorixServer.getPackServers();
+		const packs = await api.serverStatus.getPackServers();
 		const problems: LaunchProblem[] = [];
 
 		for (const pack of packs) {
-			const compat = await api.orgetorixServer.checkCompat(pack).catch(() => null);
+			const compat = await api.serverStatus.checkCompat(pack).catch(() => null);
 			const problem = problemsOf(pack, compat);
 			if (problem) problems.push(problem);
 		}

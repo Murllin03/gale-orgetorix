@@ -142,7 +142,7 @@ export type ProfileMod = {
 	enabled: boolean;
 	configFile: string | null;
 	alternateBackend: AlternateBackendInfo | null;
-	/** Orgetorix build: an installed modpack marks this mod optional. */
+	/** Modpack Edition: an installed modpack marks this mod optional. */
 	optional?: boolean;
 	data: Mod;
 };
@@ -413,11 +413,11 @@ export type ProfileQuery = {
 	totalModCount: number;
 	unknownMods: Dependant[];
 	updates: AvailableUpdate[];
-	/** Orgetorix build: optional modpack mods that aren't installed. */
+	/** Modpack Edition: optional modpack mods that aren't installed. */
 	optionalAvailable?: OptionalMod[];
 };
 
-/** Orgetorix build: an optional modpack mod, at the version the pack pins. */
+/** Modpack Edition: an optional modpack mod, at the version the pack pins. */
 export type OptionalMod = {
 	packName: string;
 	data: Mod;

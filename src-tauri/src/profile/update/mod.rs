@@ -308,7 +308,7 @@ fn update_options() -> InstallOptions {
         }))
 }
 
-/// Orgetorix build: an update leaves out optional mods the user removed,
+/// Modpack Edition: an update leaves out optional mods the user removed,
 /// judged by the lists known beforehand. The new pack version's own list is
 /// only known once it's downloaded; if it no longer marks one of them
 /// optional, install it now.

@@ -29,28 +29,28 @@
 
 <Dialog bind:open title={m.aboutDialog_title()}>
 	<div class="h-3"></div>
-	<img src="orgetorix.png" alt="Orgetorix logo" class="float-right size-20" />
+	<img src="app-icon.png" alt="" class="float-right size-20" />
 	<div>
-		<h3 class="text-primary-900 text-xl font-semibold dark:text-white">Gale (Orgetorix build)</h3>
+		<h3 class="text-primary-900 text-xl font-semibold dark:text-white">Modpack Edition for Gale</h3>
 		<p class="text-primary-600 dark:text-primary-300">
 			{m.aboutDialog_version({ version: version })}
 			<br />
 			Unofficial build of
-			<Link href="https://github.com/Kesomannen/gale">Gale by Kesomannen</Link>, with exact
-			modpack updates and modpack resync. Please report problems with this build to its
-			GitHub, not to Gale.
+			<Link href="https://github.com/Kesomannen/gale">Gale by Kesomannen</Link>, made for people who
+			play modpacks: exact modpack updates, resync, optional mods and server checks. Please report
+			problems with this build to its GitHub, not to Gale.
 			<br />
 			GNU General Public License v3.0
 		</p>
 		<div class="mt-3 flex items-center gap-2">
 			<Icon icon="mdi:file-document" class="text-primary-900 text-xl dark:text-white" />
-			<Link href="https://github.com/Murllin03/gale-orgetorix/releases"
+			<Link href="https://github.com/Murllin03/modpack-edition-for-gale/releases"
 				>{m.aboutDialog_changelog()}</Link
 			>
 		</div>
 		<div class="mt-1 flex items-center gap-2">
 			<Icon icon="mdi:github" class="text-primary-900 text-xl dark:text-white" />
-			<Link href="https://github.com/Murllin03/gale-orgetorix">GitHub</Link>
+			<Link href="https://github.com/Murllin03/modpack-edition-for-gale">GitHub</Link>
 		</div>
 		<div class="mt-1 flex items-center gap-2">
 			<Icon icon="mdi:discord" class="text-primary-900 text-xl dark:text-white" />

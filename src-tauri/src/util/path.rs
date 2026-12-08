@@ -1,9 +1,9 @@
 use std::path::PathBuf;
 
-// Orgetorix build: its own id, so it installs next to official Gale and keeps
+// Modpack Edition: its own id, so it installs next to official Gale and keeps
 // its own data instead of sharing (and fighting over) official Gale's.
 // Keep in step with "identifier" in tauri.conf.json.
-pub const APP_GUID: &str = "com.orgetorix.gale";
+pub const APP_GUID: &str = "com.modpackedition.gale";
 
 /// Official Gale's id, used to find its data for the first-launch profile copy.
 pub const OFFICIAL_APP_GUID: &str = "com.kesomannen.gale";

@@ -1,4 +1,4 @@
-# Server details in a modpack (Orgetorix build)
+# Server details in a modpack
 
 The **Server** page and the pre-launch check need no extra hosting: they read
 everything from the modpack players already install.
@@ -18,7 +18,7 @@ optional. Other mod managers ignore the extra key.
 
 ```json
 "server": {
-  "name": "Orgetorix 22",
+  "name": "Example Server",
   "address": "176.57.171.49:29500",
   "discord": "https://discord.gg/your-invite",
   "allowed_client_mods": ["Azumatt-Where_You_At", "MSchmoecker-VNEI"],

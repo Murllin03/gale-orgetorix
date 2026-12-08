@@ -1,4 +1,4 @@
-// Orgetorix build: asks which mods to remove when a modpack update drops them.
+// Modpack Edition: asks which mods to remove when a modpack update drops them.
 // The dialog itself is ModpackRemovalsDialog, mounted once on the mods page.
 
 import * as api from '$lib/api';

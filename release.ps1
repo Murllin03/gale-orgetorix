@@ -1,21 +1,21 @@
-# Releases Gale (Orgetorix build).
+# Releases Modpack Edition for Gale.
 #
 #   .\release.ps1 -Check        # is there a newer official Gale release?
 #   .\release.ps1               # publish: moves the patches onto the newest Gale
 #                               # release if there is one, otherwise bumps the
-#                               # build number (1.24.0-orgetorix.1 -> .2)
+#                               # build number (1.24.0-modpack.1 -> .2)
 #   .\release.ps1 -Tag 1.25.0   # move onto a specific Gale release
 #   .\release.ps1 -LocalOnly    # same, but only build the installer here;
 #                               # nothing is committed, tagged or pushed
 #   .\release.ps1 -Auto         # publish only if there is a newer Gale release
 #                               # (used by the daily sync-upstream workflow)
 #
-# Publishing pushes the "orgetorix" branch and a version tag to the fork
+# Publishing pushes the "modpack-edition" branch and a version tag to the fork
 # (remote "origin"); GitHub Actions then builds the installer, signs the
 # in-app update with the key in the repo secrets, and publishes the release.
 # Official Gale is the remote "upstream".
 #
-# Patches are the commits on "orgetorix" after the Gale release tag it is based
+# Patches are the commits on "modpack-edition" after the Gale release tag it is based
 # on. "Release ..." commits only change the version and are not carried over.
 
 param(
@@ -35,7 +35,7 @@ function Assert-Ok([string]$What) {
 }
 $env:Path = "$env:USERPROFILE\.cargo\bin;$env:APPDATA\npm;C:\Program Files\GitHub CLI;$env:Path"
 
-$branch = 'orgetorix'
+$branch = 'modpack-edition'
 $conf = Join-Path $PSScriptRoot 'src-tauri\tauri.conf.json'
 
 function Get-AppVersion { (Get-Content $conf -Raw | ConvertFrom-Json).version }
@@ -58,7 +58,7 @@ $version = Get-AppVersion
 $base = git describe --tags --abbrev=0 --match '[0-9]*.[0-9]*.[0-9]*' --exclude '*-*' $branch
 Assert-Ok 'Finding the Gale release this branch is on'
 # build number continues only while the version belongs to the same Gale release
-$build = if ($version -match "^$([regex]::Escape($base))-orgetorix\.(\d+)$") { [int]$Matches[1] } else { 0 }
+$build = if ($version -match "^$([regex]::Escape($base))-modpack\.(\d+)$") { [int]$Matches[1] } else { 0 }
 
 if ($Check) {
     "This build: $version (on Gale $base). Newest official Gale: $latest."
@@ -97,16 +97,16 @@ if ($Tag -ne $base) {
     Assert-Ok 'Moving the branch'
     git checkout --quiet $branch
     git branch --delete --force $work | Out-Null
-    $new = "$Tag-orgetorix.1"
+    $new = "$Tag-modpack.1"
 } else {
-    $new = "$base-orgetorix.$($build + 1)"
+    $new = "$base-modpack.$($build + 1)"
 }
 
 Set-AppVersion $new
 
 if ($LocalOnly) {
-    $env:TAURI_SIGNING_PRIVATE_KEY = [IO.File]::ReadAllText("$env:USERPROFILE\.tauri\gale-orgetorix.key")
-    $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = [IO.File]::ReadAllText("$env:USERPROFILE\.tauri\gale-orgetorix.key.password")
+    $env:TAURI_SIGNING_PRIVATE_KEY = [IO.File]::ReadAllText("$env:USERPROFILE\.tauri\gale-modpack-edition.key")
+    $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = [IO.File]::ReadAllText("$env:USERPROFILE\.tauri\gale-modpack-edition.key.password")
     pnpm install --frozen-lockfile
     Assert-Ok 'Installing dependencies'
     pnpm tauri build

@@ -132,7 +132,7 @@ pub struct FrontendProfileMod {
     /// Whether the mod is also available on another backend. If so, the frontend
     /// can display a context option to switch to the other backend.
     pub alternate_backend: Option<AlternateBackend>,
-    /// Orgetorix build: an installed modpack marks this mod optional.
+    /// Modpack Edition: an installed modpack marks this mod optional.
     pub optional: bool,
     pub data: FrontendMod,
 }

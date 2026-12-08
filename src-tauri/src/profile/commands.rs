@@ -112,9 +112,6 @@ pub fn set_active_game(slug: &str, app: AppHandle) -> Result<()> {
     let mut manager = app.lock_manager();
 
     let game = game::from_slug(slug).ok_or_eyre("unknown game")?;
-    if &*game.slug != "valheim" {
-        return Err(eyre!("this build only manages Valheim").into());
-    }
 
     app.sync_socket().unsubscribe(manager.active_profile());
 
@@ -183,7 +180,7 @@ pub struct ProfileQuery {
     total_mod_count: usize,
     updates: Vec<FrontendAvailableUpdate>,
     unknown_mods: Vec<Dependant>,
-    /// Orgetorix build: optional modpack mods that aren't installed.
+    /// Modpack Edition: optional modpack mods that aren't installed.
     optional_available: Vec<FrontendOptionalMod>,
 }
 

@@ -1,4 +1,4 @@
-//! Orgetorix build: the Server page's live checks.
+//! Modpack Edition: the Server page's live checks.
 //!
 //! Asks a server for its live status over the Steam query protocol, and
 //! checks the active profile against what the server expects: the modpack
@@ -434,8 +434,8 @@ mod tests {
     #[test]
     fn parses_a2s_info() {
         let mut reply = b"\xFF\xFF\xFF\xFFI\x11".to_vec();
-        reply.extend_from_slice(b"Orgetorix 22\0");
-        reply.extend_from_slice(b"Orgetorix 22\0");
+        reply.extend_from_slice(b"Example Server\0");
+        reply.extend_from_slice(b"Example Server\0");
         reply.extend_from_slice(b"valheim\0");
         reply.extend_from_slice(b"Valheim\0");
         reply.extend_from_slice(&[0xD0, 0x1C]); // app id
@@ -445,7 +445,7 @@ mod tests {
         reply.extend_from_slice(b"0.221.4,true\0");
 
         let status = parse_a2s_info(&reply, 42).unwrap();
-        assert_eq!(status.name, "Orgetorix 22");
+        assert_eq!(status.name, "Example Server");
         assert_eq!(status.players, 7);
         assert_eq!(status.max_players, 64);
         assert_eq!(status.version, "0.221.4");
@@ -455,15 +455,15 @@ mod tests {
 
     #[test]
     fn parses_real_valheim_reply() {
-        // captured from the Orgetorix PoV server, 2026-12-08
-        let hex = "ffffffff49114f726765746f7274697820506f56004f726765746f7274697820506f560076616c6865696d00000000032300646c0100312e302e302e3000b13c73140c0e8f92ce4001673d312e302e33322c6e3d34322c6d3d31395c2c31335c3d31355c2c34305c3d315f303a325f363a335f303a345f303a355f305c2c3137002aa00d0000000000";
+        // captured from a live Valheim server, 2026-12-08 (name changed)
+        let hex = "ffffffff49114578616d706c6520506f56004578616d706c6520506f560076616c6865696d00000000032300646c0100312e302e302e3000b13c73140c0e8f92ce4001673d312e302e33322c6e3d34322c6d3d31395c2c31335c3d31355c2c34305c3d315f303a325f363a335f303a345f303a355f305c2c3137002aa00d0000000000";
         let reply: Vec<u8> = (0..hex.len())
             .step_by(2)
             .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
             .collect();
 
         let status = parse_a2s_info(&reply, 10).unwrap();
-        assert_eq!(status.name, "Orgetortix PoV");
+        assert_eq!(status.name, "Example PoV");
         assert_eq!(status.players, 3);
         assert_eq!(status.max_players, 35);
         assert_eq!(status.game_version.as_deref(), Some("1.0.32"));
@@ -471,7 +471,7 @@ mod tests {
 
     #[test]
     fn parses_real_valheim_players() {
-        // captured from the Orgetorix PoV server, 2026-12-08: names are blank
+        // captured from a live Valheim server, 2026-12-08: names are blank
         let hex = "ffffffff44020000000000008d8e4a460000000000007b8fa145";
         let reply: Vec<u8> = (0..hex.len())
             .step_by(2)

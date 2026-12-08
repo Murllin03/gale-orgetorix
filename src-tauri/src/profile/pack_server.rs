@@ -1,11 +1,11 @@
-//! Orgetorix build: server details a modpack carries in its own manifest.
+//! Modpack Edition: server details a modpack carries in its own manifest.
 //!
 //! A pack can name the server it's made for by adding a `server` object to
 //! its manifest.json, next to `dependencies`:
 //!
 //! ```json
 //! "server": {
-//!   "name": "Orgetorix 22",
+//!   "name": "Example Server",
 //!   "address": "176.57.171.49:29500",
 //!   "discord": "https://discord.gg/...",
 //!   "allowed_client_mods": ["Azumatt-Where_You_At"],
@@ -185,7 +185,7 @@ mod tests {
     #[test]
     fn reads_manifest_fields() {
         let value = serde_json::json!({
-            "name": "Orgetorix 22",
+            "name": "Example Server",
             "address": "1.2.3.4:2456",
             "allowed_client_mods": ["Azumatt-Where_You_At"]
         });

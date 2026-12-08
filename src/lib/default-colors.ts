@@ -1,5 +1,5 @@
 export const DEFAULT_COLORS = {
-	// Orgetorix build: the dark forged iron of Orgetorix's mod icons (default primary)
+	// Modpack Edition: dark forged iron (default primary)
 	iron: {
 		50: 'oklch(0.98 0.003 75)',
 		100: 'oklch(0.955 0.006 70)',
@@ -13,7 +13,7 @@ export const DEFAULT_COLORS = {
 		900: 'oklch(0.21 0.013 45)',
 		950: 'oklch(0.145 0.01 45)'
 	},
-	// Orgetorix build: the copper of the Orgetorix PoV icon (default accent)
+	// Modpack Edition: copper (default accent)
 	copper: {
 		50: 'oklch(0.97 0.02 60)',
 		100: 'oklch(0.94 0.04 58)',

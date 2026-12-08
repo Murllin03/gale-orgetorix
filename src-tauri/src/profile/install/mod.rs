@@ -72,7 +72,7 @@ pub struct InstallOptions {
     /// Also queue dependencies that are installed at an older version than
     /// required. The `before_install` handler must remove the old version.
     upgrade_deps: bool,
-    /// Orgetorix build: missing dependencies not to queue (optional modpack
+    /// Modpack Edition: missing dependencies not to queue (optional modpack
     /// mods the user removed). Mods listed in the batch itself are unaffected.
     skip_missing: HashSet<Uuid>,
 }

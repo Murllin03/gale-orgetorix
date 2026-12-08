@@ -8,6 +8,9 @@
 		!games.active || !loaderSupportsModpacks(games.active.modLoader)
 	);
 
+	// Modpack Edition: the server page reads Valheim servers only
+	const isValheim = $derived(games.active?.slug === 'valheim');
+
 	const links = $derived([
 		{
 			to: '/',
@@ -31,13 +34,16 @@
 			outline: false,
 			disabled: modpacksDisabled
 		},
-		{
-			// Orgetorix build
-			to: '/server',
-			icon: 'mdi:server-network',
-			tooltip: 'Server',
-			outline: false
-		},
+		...(isValheim
+			? [
+					{
+						to: '/server',
+						icon: 'mdi:server-network',
+						tooltip: 'Server',
+						outline: false
+					}
+				]
+			: []),
 		{
 			to: '/prefs',
 			icon: 'mdi:cog',

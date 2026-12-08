@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Orgetorix build: the mods the profile's modpacks mark optional, kept
+	// Modpack Edition: the mods the profile's modpacks mark optional, kept
 	// apart from the required ones. Installed optional mods can be toggled and
 	// removed like any other; the ones the user doesn't have stay listed with
 	// an Add button, so it's always clear what the pack offers.

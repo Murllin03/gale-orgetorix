@@ -131,7 +131,7 @@
 	let items: ListItem[] = $state([]);
 	let totalModCount = $state(0);
 	let unknownMods: Dependant[] = $state([]);
-	// Orgetorix build: optional modpack mods get their own section, so the
+	// Modpack Edition: optional modpack mods get their own section, so the
 	// main list only holds required ones
 	let optionalItems: ListItem[] = $state([]);
 	let optionalAvailable: OptionalMod[] = $state([]);
