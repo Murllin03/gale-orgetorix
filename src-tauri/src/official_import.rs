@@ -13,7 +13,7 @@ use std::{
 
 use eyre::{Context, OptionExt, Result, bail, ensure};
 use rusqlite::{Connection, OpenFlags, OptionalExtension, params};
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 use tracing::{info, warn};
 use walkdir::WalkDir;
 
@@ -53,7 +53,24 @@ pub fn offer(app: &AppHandle) {
         return;
     }
 
-    match copy_from(&old_dir, &new_dir) {
+    // The copy runs here, before the app has started, so the window can't
+    // redraw meanwhile and Windows would call it "Not responding". Hide it
+    // and show Windows' own progress dialog, which runs on its own thread.
+    let window = app.get_webview_window("main");
+    if let Some(window) = &window {
+        window.hide().ok();
+    }
+
+    let progress = Progress::start();
+    let result = copy_from(&old_dir, &new_dir, &progress);
+    drop(progress);
+
+    if let Some(window) = &window {
+        window.show().ok();
+        window.set_focus().ok();
+    }
+
+    match result {
         Ok(count) => info!(count, "copied profiles from official Gale"),
         Err(err) => {
             warn!("failed to copy profiles from official Gale: {err:?}");
@@ -105,7 +122,7 @@ fn show(app: &AppHandle, message: String) {
 }
 
 /// Returns the number of profiles copied.
-fn copy_from(old_dir: &Path, new_dir: &Path) -> Result<usize> {
+fn copy_from(old_dir: &Path, new_dir: &Path, progress: &Progress) -> Result<usize> {
     fs::create_dir_all(new_dir).context("failed to create the data folder")?;
 
     // Built under a temporary name and only renamed into place once everything
@@ -113,7 +130,7 @@ fn copy_from(old_dir: &Path, new_dir: &Path) -> Result<usize> {
     let temp_db = new_dir.join("data.sqlite3.importing");
     remove_if_exists(&temp_db)?;
 
-    let result = copy_into(old_dir, new_dir, &temp_db);
+    let result = copy_into(old_dir, new_dir, &temp_db, progress);
 
     match result {
         Ok((count, _)) => {
@@ -136,7 +153,12 @@ fn copy_from(old_dir: &Path, new_dir: &Path) -> Result<usize> {
 type CopyResult = std::result::Result<(usize, Vec<PathBuf>), (eyre::Report, Vec<PathBuf>)>;
 
 /// On failure, also returns the files and folders it created, for cleanup.
-fn copy_into(old_dir: &Path, new_dir: &Path, temp_db: &Path) -> CopyResult {
+fn copy_into(
+    old_dir: &Path,
+    new_dir: &Path,
+    temp_db: &Path,
+    progress: &Progress,
+) -> CopyResult {
     let mut created = Vec::new();
 
     let result = (|| -> Result<usize> {
@@ -194,7 +216,7 @@ fn copy_into(old_dir: &Path, new_dir: &Path, temp_db: &Path) -> CopyResult {
             dir
         };
 
-        copy_files(&old_data_dir, &new_data_dir, &mut created)?;
+        copy_files(&old_data_dir, &new_data_dir, &mut created, progress)?;
 
         conn.execute(
             "UPDATE prefs SET data = json_set(data, '$.dataDir', ?1) WHERE id = 1",
@@ -232,7 +254,12 @@ fn copy_into(old_dir: &Path, new_dir: &Path, temp_db: &Path) -> CopyResult {
 }
 
 /// Copies official Gale's data folder, except its database, log and temp files.
-fn copy_files(from: &Path, to: &Path, created: &mut Vec<PathBuf>) -> Result<()> {
+fn copy_files(
+    from: &Path,
+    to: &Path,
+    created: &mut Vec<PathBuf>,
+    progress: &Progress,
+) -> Result<()> {
     ensure!(from.is_dir(), "Gale's data folder {} doesn't exist", from.display());
     ensure!(!to.starts_with(from), "can't copy Gale's data into itself");
 
@@ -256,6 +283,9 @@ fn copy_files(from: &Path, to: &Path, created: &mut Vec<PathBuf>) -> Result<()> 
         created.push(to.to_path_buf());
     }
 
+    let total = count_files(from, &skip_top);
+    let mut done = 0;
+
     let mut walker = WalkDir::new(from).min_depth(1).follow_links(false).into_iter();
     while let Some(entry) = walker.next() {
         let entry = entry.context("failed to read Gale's data folder")?;
@@ -266,6 +296,15 @@ fn copy_files(from: &Path, to: &Path, created: &mut Vec<PathBuf>) -> Result<()> 
                 walker.skip_current_dir();
             }
             continue;
+        }
+
+        if entry.file_type().is_file() {
+            done += 1;
+            // shows the profile it's on (game/profiles/name)
+            if done % 20 == 1 || done == total {
+                let place: PathBuf = rel.components().take(3).collect();
+                progress.set(done, total, &place.to_string_lossy());
+            }
         }
 
         let target = to.join(rel);
@@ -297,6 +336,108 @@ fn copy_files(from: &Path, to: &Path, created: &mut Vec<PathBuf>) -> Result<()> 
     }
 
     Ok(())
+}
+
+/// The number of files [`copy_files`] goes through, for its progress bar.
+fn count_files(from: &Path, skip_top: &HashSet<OsString>) -> u64 {
+    WalkDir::new(from)
+        .min_depth(1)
+        .follow_links(false)
+        .into_iter()
+        .filter_entry(|entry| !(entry.depth() == 1 && skip_top.contains(entry.file_name())))
+        .filter_map(|entry| entry.ok())
+        .filter(|entry| entry.file_type().is_file())
+        .count() as u64
+}
+
+/// Windows' own progress dialog (the one Explorer shows when copying). It runs
+/// on a thread of its own, so it keeps drawing while the copy blocks this one.
+/// Closes when dropped. Does nothing if it can't be shown, or off Windows.
+struct Progress {
+    #[cfg(target_os = "windows")]
+    dialog: Option<windows::Win32::UI::Shell::IProgressDialog>,
+}
+
+impl Progress {
+    #[cfg(target_os = "windows")]
+    fn start() -> Self {
+        use windows::{
+            Win32::{
+                System::Com::{
+                    CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance,
+                    CoInitializeEx,
+                },
+                UI::Shell::{
+                    CLSID_ProgressDialog, IProgressDialog, PROGDLG_NOCANCEL, PROGDLG_NOMINIMIZE,
+                },
+            },
+            core::HSTRING,
+        };
+
+        let dialog = unsafe {
+            // the window already set COM up on this thread; this only makes sure
+            let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+
+            CoCreateInstance::<_, IProgressDialog>(&CLSID_ProgressDialog, None, CLSCTX_INPROC_SERVER)
+                .and_then(|dialog| {
+                    dialog.SetTitle(&HSTRING::from("Modpack Edition for Gale"))?;
+                    dialog.SetLine(
+                        1,
+                        &HSTRING::from("Copying your profiles from Gale"),
+                        false,
+                        None,
+                    )?;
+                    dialog.SetLine(2, &HSTRING::from("Getting ready..."), false, None)?;
+                    dialog.StartProgressDialog(
+                        None,
+                        None,
+                        PROGDLG_NOCANCEL | PROGDLG_NOMINIMIZE,
+                        None,
+                    )?;
+                    Ok(dialog)
+                })
+        };
+
+        match dialog {
+            Ok(dialog) => Self {
+                dialog: Some(dialog),
+            },
+            Err(err) => {
+                warn!("failed to show the copy progress: {err}");
+                Self { dialog: None }
+            }
+        }
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    fn start() -> Self {
+        Self {}
+    }
+
+    /// `done` of `total` files, on the profile folder `place`.
+    #[cfg_attr(not(target_os = "windows"), allow(unused_variables))]
+    fn set(&self, done: u64, total: u64, place: &str) {
+        #[cfg(target_os = "windows")]
+        if let Some(dialog) = &self.dialog {
+            use windows::core::HSTRING;
+
+            unsafe {
+                dialog.SetProgress64(done, total.max(1)).ok();
+                dialog.SetLine(2, &HSTRING::from(place), true, None).ok();
+            }
+        }
+    }
+}
+
+impl Drop for Progress {
+    fn drop(&mut self) {
+        #[cfg(target_os = "windows")]
+        if let Some(dialog) = &self.dialog {
+            unsafe {
+                dialog.StopProgressDialog().ok();
+            }
+        }
+    }
 }
 
 fn remove_if_exists(path: &Path) -> Result<()> {
