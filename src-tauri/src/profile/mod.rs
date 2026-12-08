@@ -35,6 +35,7 @@ pub mod update;
 mod actions;
 pub mod optional;
 pub mod orgetorix_server;
+pub mod pack_server;
 mod query;
 
 pub fn setup(data: db::SaveData, prefs: &Prefs, db: &Db, app: &AppHandle) -> Result<ModManager> {

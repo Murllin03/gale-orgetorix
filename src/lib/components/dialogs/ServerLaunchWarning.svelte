@@ -1,6 +1,6 @@
 <script lang="ts">
-	// Orgetorix build: shown before launching when the profile doesn't match a
-	// server in the server feed (see orgetorixServer.launchProblems).
+	// Orgetorix build: shown before launching when a modpack in the profile is
+	// outdated, or has mods its server refuses (see orgetorixServer.launchProblems).
 	import Button from '$lib/components/ui/Button.svelte';
 	import Dialog from '$lib/components/ui/Dialog.svelte';
 	import { launchWarning } from '$lib/state/orgetorixServer.svelte';
@@ -13,26 +13,26 @@
 	onclose={launchWarning.cancel}
 >
 	<div class="text-primary-600 dark:text-primary-300 flex flex-col gap-3">
-		{#each launchWarning.problems as problem (problem.server.name)}
+		{#each launchWarning.problems as problem (problem.pack.fullName)}
 			<div>
-				<div class="text-primary-800 font-semibold dark:text-white">{problem.server.name}</div>
+				<div class="text-primary-800 font-semibold dark:text-white">
+					{problem.pack.server?.name ?? problem.pack.name}
+				</div>
 
-				{#if problem.mismatch}
+				{#if problem.outdated}
 					<div class="mt-1 flex flex-wrap items-center gap-2">
 						<span class="text-red-600 dark:text-red-400">
 							<Icon icon="mdi:close-circle" class="mr-1 inline" />
-							You have modpack {problem.compat.installedVersion}, the server runs {problem.server
-								.modpackVersion}.
+							You have {problem.pack.name}
+							{problem.pack.installedVersion}; the newest is {problem.pack.latestVersion}.
 						</span>
-						{#if problem.compat.targetFound}
-							<Button
-								icon="mdi:swap-vertical"
-								loading={launchWarning.busy}
-								onclick={() => launchWarning.switchVersion(problem.server)}
-							>
-								Switch to {problem.server.modpackVersion}
-							</Button>
-						{/if}
+						<Button
+							icon="mdi:arrow-up-circle"
+							loading={launchWarning.busy}
+							onclick={() => launchWarning.update(problem.pack)}
+						>
+							Update to {problem.pack.latestVersion}
+						</Button>
 					</div>
 				{/if}
 

@@ -1,14 +1,12 @@
-//! Orgetorix build: the Server page.
+//! Orgetorix build: the Server page's live checks.
 //!
-//! Server admins publish a small JSON "server feed" (see
-//! `docs/orgetorix-server-feed.md`). This module fetches it, asks each
-//! server for its live status over the Steam query protocol, and checks the
-//! active profile against what the server expects: the modpack version, and
-//! extra client mods the server allows or blocks.
+//! Asks a server for its live status over the Steam query protocol, and
+//! checks the active profile against what the server expects: the modpack
+//! version, and extra client mods the server allows or blocks. The server
+//! details come from the modpack itself (see `pack_server`).
 
 use std::{
     collections::HashSet,
-    path::Path,
     time::{Duration, Instant},
 };
 
@@ -26,42 +24,6 @@ use crate::{
 
 const QUERY_TIMEOUT: Duration = Duration::from_secs(3);
 
-/// Fetches the server feed from a URL, or reads it from a file path (handy
-/// for admins testing a feed before publishing it). Returned as raw JSON; the
-/// frontend owns the format.
-#[command]
-pub async fn fetch_server_feed(source: String) -> Result<serde_json::Value> {
-    let source = source.trim();
-
-    let text = if source.starts_with("http://") || source.starts_with("https://") {
-        // a plain client: the app's shared one caches responses, and admins
-        // expect a feed edit to show up on the next refresh
-        reqwest::Client::builder()
-            .user_agent(concat!("Gale-Orgetorix/", env!("CARGO_PKG_VERSION")))
-            .timeout(Duration::from_secs(15))
-            .build()
-            .map_err(|err| eyre!(err))?
-            .get(source)
-            .header("Cache-Control", "no-cache")
-            .send()
-            .await
-            .and_then(|response| response.error_for_status())
-            .map_err(|err| eyre!(err))
-            .context("failed to download the server feed")?
-            .text()
-            .await
-            .map_err(|err| eyre!(err))?
-    } else {
-        std::fs::read_to_string(Path::new(source))
-            .with_context(|| format!("failed to read the server feed at {source}"))?
-    };
-
-    let value = serde_json::from_str(text.trim_start_matches('\u{feff}'))
-        .context("the server feed isn't valid JSON")?;
-
-    Ok(value)
-}
-
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ServerStatus {
@@ -73,6 +35,16 @@ pub struct ServerStatus {
     /// The Valheim version, from the `g=` keyword Valheim servers send.
     game_version: Option<String>,
     ping_ms: u64,
+    /// Who's online, if the server answers the player query. Valheim leaves
+    /// the names blank, so mostly this is how long each player has been on.
+    player_list: Option<Vec<OnlinePlayer>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OnlinePlayer {
+    name: String,
+    online_secs: u64,
 }
 
 /// Asks a Valheim server for its status. `address` is the address players
@@ -89,10 +61,16 @@ pub async fn query_server_status(address: String) -> Result<ServerStatus> {
 
     // Windows reports a closed port as a reset connection: treat it, like a
     // timeout, as the server not answering
-    let status = tokio::time::timeout(QUERY_TIMEOUT * 2, a2s_info(target))
+    let mut status = tokio::time::timeout(QUERY_TIMEOUT * 2, a2s_info(target))
         .await
         .map_err(|_| eyre!("the server didn't answer"))?
         .map_err(|_| eyre!("the server didn't answer"))?;
+
+    // the player list is a bonus: the status stands without it
+    status.player_list = tokio::time::timeout(QUERY_TIMEOUT, a2s_players(target))
+        .await
+        .ok()
+        .and_then(|result| result.ok());
 
     Ok(status)
 }
@@ -102,7 +80,7 @@ fn split_address(address: &str) -> eyre::Result<(&str, u16)> {
     match address.rsplit_once(':') {
         Some((host, port)) => Ok((host, port.parse().context("invalid port")?)),
         None if !address.is_empty() => Ok((address, 2456)),
-        None => bail!("no server address"),
+        None => Err(eyre!("no server address")),
     }
 }
 
@@ -128,6 +106,55 @@ async fn a2s_info(target: std::net::SocketAddr) -> eyre::Result<ServerStatus> {
     let ping_ms = start.elapsed().as_millis() as u64;
 
     parse_a2s_info(&buf[..len], ping_ms)
+}
+
+/// The Steam A2S_PLAYER query (always challenged).
+async fn a2s_players(target: std::net::SocketAddr) -> eyre::Result<Vec<OnlinePlayer>> {
+    let bind = if target.is_ipv4() { "0.0.0.0:0" } else { "[::]:0" };
+    let socket = UdpSocket::bind(bind).await?;
+    socket.connect(target).await?;
+
+    let mut buf = [0u8; 1400];
+    socket.send(b"\xFF\xFF\xFF\xFFU\xFF\xFF\xFF\xFF").await?;
+    let mut len = socket.recv(&mut buf).await?;
+
+    if len >= 9 && buf[4] == 0x41 {
+        let mut request = b"\xFF\xFF\xFF\xFFU".to_vec();
+        request.extend_from_slice(&buf[5..9]);
+        socket.send(&request).await?;
+        len = socket.recv(&mut buf).await?;
+    }
+
+    parse_a2s_players(&buf[..len])
+}
+
+fn parse_a2s_players(data: &[u8]) -> eyre::Result<Vec<OnlinePlayer>> {
+    if data.get(..5) != Some(b"\xFF\xFF\xFF\xFFD") {
+        bail!("unexpected reply");
+    }
+    let count = *data.get(5).ok_or_eyre("short reply")?;
+
+    let mut rest = &data[6..];
+    let mut players = Vec::with_capacity(count as usize);
+    for _ in 0..count {
+        // index, name, score (i32), duration (f32 seconds)
+        let name_end = rest[1..]
+            .iter()
+            .position(|&b| b == 0)
+            .ok_or_eyre("short reply")?
+            + 1;
+        let name = String::from_utf8_lossy(&rest[1..name_end]).into_owned();
+        let fields = rest.get(name_end + 1..name_end + 9).ok_or_eyre("short reply")?;
+        let secs = f32::from_le_bytes(fields[4..8].try_into().unwrap());
+        rest = &rest[name_end + 9..];
+
+        players.push(OnlinePlayer {
+            name,
+            online_secs: secs.max(0.0) as u64,
+        });
+    }
+
+    Ok(players)
 }
 
 fn parse_a2s_info(data: &[u8], ping_ms: u64) -> eyre::Result<ServerStatus> {
@@ -209,6 +236,7 @@ fn parse_a2s_info(data: &[u8], ping_ms: u64) -> eyre::Result<ServerStatus> {
         version,
         keywords,
         ping_ms,
+        player_list: None,
     })
 }
 
@@ -388,5 +416,21 @@ mod tests {
         assert_eq!(status.players, 3);
         assert_eq!(status.max_players, 35);
         assert_eq!(status.game_version.as_deref(), Some("1.0.32"));
+    }
+
+    #[test]
+    fn parses_real_valheim_players() {
+        // captured from the Orgetorix PoV server, 2026-12-08: names are blank
+        let hex = "ffffffff44020000000000008d8e4a460000000000007b8fa145";
+        let reply: Vec<u8> = (0..hex.len())
+            .step_by(2)
+            .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
+            .collect();
+
+        let players = parse_a2s_players(&reply).unwrap();
+        assert_eq!(players.len(), 2);
+        assert_eq!(players[0].name, "");
+        assert_eq!(players[0].online_secs, 12963);
+        assert_eq!(players[1].online_secs, 5169);
     }
 }

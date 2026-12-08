@@ -1,39 +1,29 @@
 // Orgetorix build: the Server page's backend calls.
 import { invoke } from '$lib/invoke';
+import type { Backend } from '$lib/types';
 
-export type FeedIssue = {
-	title: string;
-	details?: string;
-	workaround?: string;
-};
-
-export type FeedNews = {
-	date?: string;
-	title: string;
-	body?: string;
-};
-
-export type FeedServer = {
-	name: string;
+/** The `server` object from a modpack's manifest.json. */
+export type ServerInfo = {
+	name: string | null;
 	/** `host:port`, the address players join with (game port, default 2456). */
-	address?: string;
-	/** `Owner-Name` of the server's modpack. */
-	modpack?: string;
-	modpackVersion?: string;
-	/** Admin-set state shown next to the live status. */
-	status?: 'online' | 'maintenance' | 'offline';
-	notice?: string;
-	discord?: string;
-	knownIssues?: FeedIssue[];
-	news?: FeedNews[];
-	clientMods?: {
-		allowed?: string[];
-		blocked?: string[];
-	};
+	address: string | null;
+	discord: string | null;
+	allowedClientMods: string[];
+	blockedClientMods: string[];
 };
 
-export type ServerFeed = {
-	servers: FeedServer[];
+/** A modpack in the active profile, with the server it names, if any. */
+export type PackServer = {
+	name: string;
+	/** `Owner-Name` */
+	fullName: string;
+	packageUuid: string;
+	backend: Backend;
+	installedVersion: string;
+	installedVersionUuid: string;
+	latestVersion: string;
+	latestVersionUuid: string;
+	server: ServerInfo | null;
 };
 
 export type ServerStatus = {
@@ -45,6 +35,8 @@ export type ServerStatus = {
 	/** The Valheim version the server runs. */
 	gameVersion: string | null;
 	pingMs: number;
+	/** Null if the server doesn't answer the player query. Valheim leaves names blank. */
+	playerList: { name: string; onlineSecs: number }[] | null;
 };
 
 export type ExtraMod = {
@@ -59,17 +51,18 @@ export type Compat = {
 	extraMods: ExtraMod[];
 };
 
-export const fetchFeed = (source: string) => invoke<ServerFeed>('fetch_server_feed', { source });
+export const getPackServers = () => invoke<PackServer[]>('get_pack_servers');
 
 export const queryStatus = (address: string) =>
 	invoke<ServerStatus>('query_server_status', { address });
 
-export const checkCompat = (server: FeedServer) =>
+/** Enabled mods the pack doesn't include, against the server's client-mod rules. */
+export const checkCompat = (pack: PackServer) =>
 	invoke<Compat>('check_server_compat', {
 		args: {
-			modpack: server.modpack ?? '',
-			modpackVersion: server.modpackVersion ?? null,
-			allowed: server.clientMods?.allowed ?? [],
-			blocked: server.clientMods?.blocked ?? []
+			modpack: pack.fullName,
+			modpackVersion: pack.latestVersion,
+			allowed: pack.server?.allowedClientMods ?? [],
+			blocked: pack.server?.blockedClientMods ?? []
 		}
 	});

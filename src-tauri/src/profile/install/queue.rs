@@ -518,6 +518,7 @@ fn install_from_download(
     // Orgetorix build: remember which mods a modpack marks optional
     let data_dir = app.lock_prefs().data_dir.to_path_buf();
     crate::profile::optional::record(&install.ident, &mut archive, &data_dir);
+    crate::profile::pack_server::record(&install.ident, &mut archive, &data_dir);
 
     installer
         .extract(archive, package_name, cache_path.clone())

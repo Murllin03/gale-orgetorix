@@ -76,7 +76,7 @@
 			return;
 		}
 
-		// Orgetorix build: warn if the profile doesn't match a server in the feed
+		// Orgetorix build: warn if a modpack is outdated or its server would refuse mods
 		if (mode.current === 'modded') {
 			const problems = await launchProblems();
 			if (problems.length > 0 && !(await launchWarning.ask(problems))) return;

@@ -119,7 +119,7 @@ pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             is_flatpak,
-            profile::orgetorix_server::fetch_server_feed,
+            profile::pack_server::get_pack_servers,
             profile::orgetorix_server::query_server_status,
             profile::orgetorix_server::check_server_compat,
             logger::open_gale_log,
