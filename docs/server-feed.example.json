@@ -1,0 +1,31 @@
+{
+  "servers": [
+    {
+      "name": "Orgetorix 22",
+      "address": "play.example.com:2456",
+      "modpack": "Orgetorix-Orgetorix_PoV",
+      "modpackVersion": "1.0.9",
+      "status": "online",
+      "notice": "Server restarts every day at 06:00 UTC.",
+      "discord": "https://discord.gg/your-invite",
+      "knownIssues": [
+        {
+          "title": "Portals sometimes drop you in the water",
+          "details": "Happens after a server restart while the area is still loading.",
+          "workaround": "Wait a few seconds after loading in before walking away."
+        }
+      ],
+      "news": [
+        {
+          "date": "2026-12-07",
+          "title": "Pack 1.0.9 is live",
+          "body": "Update your modpack before joining.\nRiverheim and Worldhalla were added."
+        }
+      ],
+      "clientMods": {
+        "allowed": ["Azumatt-Where_You_At", "MSchmoecker-VNEI"],
+        "blocked": ["JereKuusela-Server_devcommands"]
+      }
+    }
+  ]
+}
