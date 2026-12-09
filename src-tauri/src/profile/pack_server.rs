@@ -142,7 +142,11 @@ pub struct PackServer {
     server: Option<ServerInfo>,
 }
 
-/// The modpacks in the active profile, each with the server it names, if any.
+/// The modpacks the active profile has, each with the server it names, if any.
+///
+/// Only packs installed for their own sake are listed, main pack first: a pack
+/// that came inside another pack is part of that one. If the outer pack names
+/// no server, a server named by a pack inside it is used.
 #[command]
 pub fn get_pack_servers(app: AppHandle) -> Result<Vec<PackServer>> {
     let data_dir = app.lock_prefs().data_dir.to_path_buf();
@@ -151,15 +155,20 @@ pub fn get_pack_servers(app: AppHandle) -> Result<Vec<PackServer>> {
     let profile = manager.active_profile();
 
     let packs = profile
-        .thunderstore_mods()
-        .filter_map(|(ts_mod, _)| ts_mod.id.borrow(&thunderstore).ok())
-        .filter(|borrowed| borrowed.package.is_modpack())
+        .top_packs(&thunderstore)
+        .into_iter()
         .map(|installed| {
             let package = installed.package;
             let latest = package.latest_released();
 
             let server = server_info(&installed.version.ident.to_string(), &data_dir)
-                .or_else(|| server_info(&latest.ident.to_string(), &data_dir));
+                .or_else(|| server_info(&latest.ident.to_string(), &data_dir))
+                .or_else(|| {
+                    super::Profile::modpack_pins(installed, &thunderstore)
+                        .into_iter()
+                        .filter(|pin| pin.package.is_modpack())
+                        .find_map(|pin| server_info(&pin.ident().to_string(), &data_dir))
+                });
 
             PackServer {
                 name: package.name().replace('_', " "),
