@@ -1,4 +1,4 @@
-# Once a day, checks official Gale (Kesomannen/gale) for a new release. If there
+# Every 4 hours, checks official Gale (Kesomannen/gale) for a new release. If there
 # is one, moves this fork's patches onto it and pushes a new version tag, which
 # starts publish.yaml: installed copies then offer the update.
 #
@@ -12,7 +12,7 @@ name: 'sync-upstream'
 
 on:
   schedule:
-    - cron: '17 6 * * *' # daily, 06:17 UTC
+    - cron: '17 */4 * * *' # every 4 hours, at 00:17, 04:17, ... UTC
   workflow_dispatch:
 
 permissions:
@@ -51,5 +51,5 @@ jobs:
           $title = 'Automatic update to the newest Gale failed'
           $open = gh issue list --repo $env:GITHUB_REPOSITORY --state open --search "in:title `"$title`"" --json number --jq 'length'
           if ($open -ne '0') { 'An issue is already open.'; exit 0 }
-          $body = "The daily sync couldn't move the patches onto the newest official Gale release, so nothing was published.`n`nLog: $env:RUN_URL`n`nIf the log says a patch no longer applies, ask Claude to port it, then run ``.\release.ps1``. Close this issue afterwards."
+          $body = "The automatic sync couldn't move the patches onto the newest official Gale release, so nothing was published.`n`nLog: $env:RUN_URL`n`nIf the log says a patch no longer applies, ask Claude to port it, then run ``.\release.ps1``. Close this issue afterwards."
           gh issue create --repo $env:GITHUB_REPOSITORY --title $title --body $body

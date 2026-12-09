@@ -8,7 +8,7 @@
 #   .\release.ps1 -LocalOnly    # same, but only build the installer here;
 #                               # nothing is committed, tagged or pushed
 #   .\release.ps1 -Auto         # publish only if there is a newer Gale release
-#                               # (used by the daily sync-upstream workflow)
+#                               # (used by the sync-upstream workflow, every 4 hours)
 #
 # Publishing pushes the "modpack-edition" branch and a version tag to the fork
 # (remote "origin"); GitHub Actions then builds the installer, signs the
