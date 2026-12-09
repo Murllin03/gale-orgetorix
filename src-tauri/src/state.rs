@@ -82,6 +82,9 @@ pub fn setup(app: &AppHandle) -> Result<()> {
 
     app.manage(state);
 
+    // Modpack Edition: finish removals from an update the app was closed during
+    profile::update::finish_leftover_removals(app);
+
     thunderstore::start(app);
 
     let manager = app.lock_manager();

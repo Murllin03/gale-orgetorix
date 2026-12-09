@@ -5,7 +5,7 @@ use eyre::{Context, OptionExt, ensure};
 use itertools::Itertools;
 use serde::Serialize;
 use tauri::AppHandle;
-use tracing::{info, warn};
+use tracing::info;
 use uuid::Uuid;
 
 use super::install::{InstallOptions, ModInstall};
@@ -19,6 +19,9 @@ use crate::{
 };
 
 pub mod commands;
+mod pending;
+
+pub use pending::finish_leftover as finish_leftover_removals;
 
 pub struct AvailableUpdate<'a> {
     pub enabled: bool,
@@ -273,6 +276,18 @@ async fn install_updates(
         (pack_targets, pins.left_out, pins.held)
     };
 
+    // kept on disk until it's done, in case the app is closed mid-update
+    if !remove.is_empty() {
+        pending::save(
+            &data_dir,
+            profile_id,
+            pending::Pending {
+                packs: pack_targets.clone(),
+                remove: remove.clone(),
+            },
+        );
+    }
+
     app.install_queue()
         .install_with_deps(
             installs,
@@ -289,7 +304,8 @@ async fn install_updates(
     }
 
     if !remove.is_empty() {
-        remove_dropped(profile_id, &pack_targets, &remove, app)?;
+        remove_dropped(profile_id, pack_targets, remove, app)?;
+        pending::clear(&data_dir, profile_id);
     }
 
     Ok(())
@@ -371,34 +387,16 @@ async fn install_now_required(
 /// actually reached its new version (not if the update was cancelled or failed).
 fn remove_dropped(
     profile_id: i64,
-    pack_targets: &[(Uuid, Uuid)],
-    remove: &[Uuid],
+    packs: Vec<(Uuid, Uuid)>,
+    remove: Vec<Uuid>,
     app: &AppHandle,
 ) -> Result<()> {
     let mut manager = app.lock_manager();
     let (_, profile) = manager.profile_by_id_mut(profile_id)?;
 
-    let changed = !pack_targets.is_empty()
-        && pack_targets.iter().all(|(pack, version)| {
-            profile
-                .get_mod_ok(*pack)
-                .and_then(|profile_mod| profile_mod.as_thunderstore())
-                .is_some_and(|(ts_mod, _)| ts_mod.id.version_uuid == *version)
-        });
-
-    if !changed {
+    if pending::apply(profile, &pending::Pending { packs, remove }).is_none() {
         info!("modpack change didn't finish, not removing the mods it dropped");
         return Ok(());
-    }
-
-    for uuid in remove {
-        if !profile.has_mod(*uuid) {
-            continue;
-        }
-        info!(%uuid, "removing mod the modpack dropped");
-        if let Err(err) = profile.force_remove_mod(*uuid) {
-            warn!(%uuid, "failed to remove mod the modpack dropped: {err:#}");
-        }
     }
 
     profile.save(app, true)?;
