@@ -35,8 +35,6 @@ Both extras are plain keys in the pack's manifest.json, which other mod managers
 
 It installs to its own folder with its own data (`%APPDATA%\com.modpackedition.gale`), so it never changes official Gale or its profiles. Both apps answer the *Install with Mod Manager* buttons on Thunderstore and Hexium; whichever you opened last handles them. To remove it, uninstall *Gale: Modpack Edition* in Windows settings. The uninstaller offers to delete the app data too: leave that unticked unless you want your Modpack Edition profiles gone.
 
-**Had it installed under its old name, *Modpack Edition for Gale*?** This version installs next to it instead of replacing it; both use the same profiles. Uninstall the old one in Windows settings, and **leave *Delete the application data* unticked**, or it deletes the profiles the new one uses.
-
 It updates itself, from [this repository's releases](https://github.com/Murllin03/modpack-edition-for-gale/releases), within a day of each new official Gale release.
 
 **Checking the download (optional).** Every installer is built by GitHub Actions from the public source in this repository, and GitHub publicly records which commit and workflow produced it (a *build provenance attestation*). With the [GitHub CLI](https://cli.github.com) installed, you can check a downloaded installer:
