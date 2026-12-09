@@ -217,6 +217,26 @@ Want to build it from source? See the [wiki](https://github.com/Kesomannen/gale/
 
 ## Screenshots
 
+### Modpack Edition
+
+_Two modpacks in one profile: the **Main** pack decides shared mods, and the packs' optional mods have their own section_
+
+![Mod list with Main and Sub modpacks and the Optional mods section](images/screenshots/modpack-edition/mod-list.png)
+
+_Server page: live status, players online and the version check, straight from the pack_
+
+![Server page](images/screenshots/modpack-edition/server-page.png)
+
+_Warning before launch when mods are off the pack's versions or the server may refuse them_
+
+![Launch warning](images/screenshots/modpack-edition/launch-warning.png)
+
+_Export page: mark mods optional and add your server's details, no file editing_
+
+![Export page with Optional mods and server fields](images/screenshots/modpack-edition/export-page.png)
+
+### From official Gale
+
 _Profile_
 
 ![screenshot](https://raw.githubusercontent.com/Kesomannen/gale/master/images/screenshots/screenshot1.png)
