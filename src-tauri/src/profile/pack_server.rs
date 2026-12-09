@@ -6,7 +6,7 @@
 //! ```json
 //! "server": {
 //!   "name": "Example Server",
-//!   "address": "176.57.171.49:29500",
+//!   "address": "203.0.113.5:2456",
 //!   "discord": "https://discord.gg/...",
 //!   "allowed_client_mods": ["Azumatt-Where_You_At"],
 //!   "blocked_client_mods": ["JereKuusela-Server_devcommands"]

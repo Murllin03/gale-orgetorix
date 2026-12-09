@@ -522,7 +522,7 @@
 			<InputField
 				onchange={saveArgs}
 				bind:value={serverAddress}
-				placeholder="176.57.171.49:29500"
+				placeholder="203.0.113.5:2456"
 				pattern="^[^\s:]+:\d+$"
 				class="w-full"
 			/>

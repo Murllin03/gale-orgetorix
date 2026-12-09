@@ -562,7 +562,7 @@ mod optional_tests {
         assert!(server_entry(&ServerArgs::default()).is_none());
 
         let server = ServerArgs {
-            address: " 176.57.171.49:29500 ".to_owned(),
+            address: " 203.0.113.5:2456 ".to_owned(),
             allowed_client_mods: vec!["Azumatt-Where_You_At".to_owned(), "  ".to_owned()],
             ..Default::default()
         };
@@ -570,7 +570,7 @@ mod optional_tests {
         assert_eq!(
             entry,
             serde_json::json!({
-                "address": "176.57.171.49:29500",
+                "address": "203.0.113.5:2456",
                 "allowed_client_mods": ["Azumatt-Where_You_At"]
             })
         );
@@ -578,7 +578,7 @@ mod optional_tests {
         // the app reads it back the same way it reads a downloaded pack
         let info: crate::profile::pack_server::ServerInfo =
             serde_json::from_value(entry).unwrap();
-        assert_eq!(info.address.as_deref(), Some("176.57.171.49:29500"));
+        assert_eq!(info.address.as_deref(), Some("203.0.113.5:2456"));
         assert_eq!(info.allowed_client_mods, ["Azumatt-Where_You_At"]);
     }
 }
