@@ -150,12 +150,13 @@ fn update_installs(
 }
 
 fn dropped_mods(installs: &[ModInstall], profile_id: i64, app: &AppHandle) -> Result<Vec<DroppedMod>> {
+    let cache_dir = app.lock_prefs().cache_dir();
     let manager = app.lock_manager();
     let thunderstore = app.lock_thunderstore();
     let (_, profile) = manager.profile_by_id(profile_id)?;
 
     Ok(profile
-        .modpack_dropped(installs, &thunderstore)?
+        .modpack_dropped(installs, &cache_dir, &thunderstore)?
         .into_iter()
         .map(|profile_mod| {
             let ident = profile_mod.ident();

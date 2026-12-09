@@ -418,6 +418,46 @@ impl Profile {
         pins
     }
 
+    /// The mods an installed modpack version pins, read from its manifest in
+    /// the download cache. For when the package list doesn't have that version
+    /// (it may still be loading, or the version was taken down).
+    fn saved_pack_pins(
+        installed: &ThunderstoreMod,
+        cache_dir: &Path,
+        thunderstore: &Thunderstore,
+    ) -> Result<Vec<(Uuid, VersionIdent)>> {
+        let dir = cache_dir
+            .join(installed.ident.full_name())
+            .join(installed.ident.version());
+        let deps = saved_manifest_deps(&dir)?;
+
+        let from = thunderstore::FromBackend::Prefer(installed.id.backend);
+        let mut pins = Vec::new();
+        let mut seen = HashSet::new();
+        for dep in &deps {
+            let Ok(ident) = dep.parse::<VersionIdent>() else {
+                warn!(%dep, pack = %installed.ident, "bad dependency in saved modpack manifest, skipping");
+                continue;
+            };
+            let Ok(dep) = thunderstore.find_ident(&ident, from) else {
+                warn!(%ident, pack = %installed.ident, "modpack pin not found, skipping");
+                continue;
+            };
+            let nested = if dep.package.is_modpack() {
+                Self::modpack_pins(dep, thunderstore)
+            } else {
+                Vec::new()
+            };
+            for pin in std::iter::once(dep).chain(nested) {
+                if seen.insert(pin.package.uuid) {
+                    pins.push((pin.package.uuid, pin.ident().clone()));
+                }
+            }
+        }
+
+        Ok(pins)
+    }
+
     /// The installs that bring this profile to exactly the versions `pack` pins:
     /// pinned mods that are missing, and installed ones at any other version
     /// (newer or older). Installed mods keep their enabled state, position and
@@ -741,6 +781,7 @@ impl Profile {
     fn modpack_dropped<'a>(
         &'a self,
         installs: &[install::ModInstall],
+        cache_dir: &Path,
         thunderstore: &'a Thunderstore,
     ) -> Result<Vec<&'a ProfileMod>> {
         let mut new_versions = HashMap::new();
@@ -760,22 +801,45 @@ impl Profile {
             else {
                 continue; // a new pack, nothing to compare with
             };
-            let Ok(old) = installed.id.borrow(thunderstore) else {
-                continue; // the installed version is no longer listed
-            };
-            if old.version.uuid == new.version.uuid {
+            if installed.id.version_uuid == new.version.uuid {
                 continue;
             }
+
+            let old_pins: Vec<(Uuid, VersionIdent)> = match installed.id.borrow(thunderstore) {
+                Ok(old) => Self::modpack_pins(old, thunderstore)
+                    .into_iter()
+                    .map(|pin| (pin.package.uuid, pin.ident().clone()))
+                    .collect(),
+                // The package list doesn't have the installed version (it may
+                // still be loading): read the saved copy instead.
+                Err(err) => match Self::saved_pack_pins(installed, cache_dir, thunderstore) {
+                    Ok(pins) => {
+                        info!(
+                            pack = %installed.ident,
+                            "installed modpack version not in the package list, using its saved copy"
+                        );
+                        pins
+                    }
+                    Err(saved_err) => {
+                        warn!(
+                            pack = %installed.ident,
+                            to = %new.ident(),
+                            "can't tell which mods the modpack update drops: \
+                             not in the package list ({err:#}), no saved copy ({saved_err:#})"
+                        );
+                        continue;
+                    }
+                },
+            };
 
             let new_pins: HashSet<Uuid> = Self::modpack_pins(*new, thunderstore)
                 .iter()
                 .map(|pin| pin.package.uuid)
                 .collect();
 
-            for pin in Self::modpack_pins(old, thunderstore) {
-                let uuid = pin.package.uuid;
+            for (uuid, ident) in old_pins {
                 if !new_pins.contains(&uuid) && self.has_mod(uuid) {
-                    info!(dropped = %pin.ident(), from = %old.ident(), to = %new.ident(), "modpack drops mod");
+                    info!(dropped = %ident, from = %installed.ident, to = %new.ident(), "modpack drops mod");
                     dropped.insert(uuid);
                 }
             }
@@ -1300,5 +1364,54 @@ impl ModManager {
 
     pub fn save_active_profile(&self, app: &AppHandle, notify_frontend: bool) -> Result<()> {
         self.active_profile().save(app, notify_frontend)
+    }
+}
+
+/// The dependencies in the manifest.json of a mod saved in the download cache
+/// (`dir` is its version folder; the manifest may be a few folders down).
+fn saved_manifest_deps(dir: &Path) -> Result<Vec<String>> {
+    #[derive(Deserialize)]
+    struct Manifest {
+        #[serde(default)]
+        dependencies: Vec<String>,
+    }
+
+    let manifest = walkdir::WalkDir::new(dir)
+        .max_depth(4)
+        .into_iter()
+        .filter_map(|entry| entry.ok())
+        .find(|entry| entry.file_type().is_file() && entry.file_name() == "manifest.json")
+        .ok_or_else(|| eyre!("no manifest.json in {}", dir.display()))?;
+
+    let text = std::fs::read_to_string(manifest.path())?;
+    let manifest: Manifest = serde_json::from_str(text.trim_start_matches('\u{feff}'))
+        .context("failed to read the saved manifest.json")?;
+    Ok(manifest.dependencies)
+}
+
+#[cfg(test)]
+mod saved_manifest_tests {
+    use super::saved_manifest_deps;
+
+    #[test]
+    fn reads_nested_manifest_with_bom() {
+        let dir = tempfile::tempdir().unwrap();
+        let plugin = dir.path().join("BepInEx/plugins/Owner-Pack");
+        std::fs::create_dir_all(&plugin).unwrap();
+        std::fs::write(
+            plugin.join("manifest.json"),
+            "\u{feff}{\"name\":\"Pack\",\"dependencies\":[\"A-B-1.0.0\",\"C-D-2.0.0\"]}",
+        )
+        .unwrap();
+
+        let deps = saved_manifest_deps(dir.path()).unwrap();
+        assert_eq!(deps, ["A-B-1.0.0", "C-D-2.0.0"]);
+    }
+
+    #[test]
+    fn missing_manifest_is_an_error() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(saved_manifest_deps(dir.path()).is_err());
+        assert!(saved_manifest_deps(&dir.path().join("nope")).is_err());
     }
 }
