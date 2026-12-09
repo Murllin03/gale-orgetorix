@@ -2,6 +2,8 @@
 
 An **unofficial** edition of [Gale](https://github.com/Kesomannen/gale) by Kesomannen, made for people who play modpacks. It works with every game Gale supports. It is not made or supported by Gale's developer: please report problems with it [here](https://github.com/Murllin03/modpack-edition-for-gale/issues), not to Gale.
 
+**It installs next to official Gale, not over it.** It's a separate app with its own profiles, so your Gale install and its profiles are never changed, and you can keep using both: Gale for everything else, this one for your modpacks. Uninstalling either leaves the other as it is.
+
 ## What's different
 
 - **Updating a modpack updates all of its mods.** In official Gale, updating a modpack only updates the pack itself and leaves the mods inside it on their old versions. Here, updating a modpack (or changing its version, or installing it into a profile) brings every mod in the pack to exactly the version the pack lists, so you match what the server expects. Mods a pack lists that can't be found are skipped instead of failing the update. Works for Thunderstore and Hexium modpacks.
