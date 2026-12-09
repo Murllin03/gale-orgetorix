@@ -1,5 +1,8 @@
 # Server details in a modpack
 
+For a step-by-step guide to both extra manifest keys, with a full example, see
+[pack-authors.md](pack-authors.md).
+
 The **Server** page and the pre-launch check need no extra hosting: they read
 everything from the modpack players already install.
 

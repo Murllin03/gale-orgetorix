@@ -1,0 +1,136 @@
+# Making a modpack for Gale: Modpack Edition
+
+Gale: Modpack Edition reads two extra keys from a modpack's `manifest.json`:
+
+- `optional_dependencies`: mods players may leave out
+- `server`: the game server the pack is for, which the **Server** page and
+  the pre-launch check use
+
+Other mod managers (official Gale, r2modman, Thunderstore Mod Manager)
+ignore both keys, so a pack that uses them still installs normally
+everywhere else.
+
+## The easy way: the export page
+
+You don't need to edit anything by hand. In Gale: Modpack Edition, open the
+profile and go to **Export → Modpack**:
+
+- tick mods under **Optional mods**
+- fill in **Server name**, **Server address**, **Server Discord**, and
+  optionally **Allowed client mods** and **Blocked client mods**
+
+Then click **Export** (makes a zip) or **Upload**. The app writes both keys
+for you, leaving out any field you left empty.
+
+## By hand
+
+To add the keys to a pack made some other way:
+
+1. Unzip the pack. At the top level of the zip you'll find `manifest.json`,
+   `icon.png` and `README.md`.
+2. Open `manifest.json` in a text editor (Notepad works; VS Code shows
+   mistakes) and add the keys, as in the example below.
+3. Zip the files again so `manifest.json`, `icon.png` and `README.md` are at
+   the **top level** of the zip, not inside a folder. On Windows, select the
+   files themselves (not the folder they're in) → right-click → *Send to →
+   Compressed (zipped) folder*.
+4. Upload it as a new version. Raise `version_number` first, or the site
+   refuses it.
+
+### Full example
+
+```json
+{
+  "name": "MyServerPack",
+  "version_number": "1.2.0",
+  "website_url": "",
+  "description": "The mods for My Valheim Server",
+  "dependencies": [
+    "denikson-BepInExPack_Valheim-5.4.2360",
+    "ValheimModding-Jotunn-2.30.0",
+    "RandyKnapp-EpicLoot-0.16.1",
+    "MSchmoecker-VNEI-0.17.6",
+    "Azumatt-Where_You_At-1.1.0"
+  ],
+  "optional_dependencies": [
+    "MSchmoecker-VNEI",
+    "Azumatt-Where_You_At"
+  ],
+  "server": {
+    "name": "My Valheim Server",
+    "address": "203.0.113.5:2456",
+    "discord": "https://discord.gg/your-invite",
+    "allowed_client_mods": ["Azumatt-Minimal_UI"],
+    "blocked_client_mods": ["JereKuusela-Server_devcommands"]
+  }
+}
+```
+
+### `optional_dependencies`
+
+Mods players may leave out. The app installs them with the pack like any
+other mod, but lists them in their own **Optional mods** section, where
+players can remove them. A mod a player removed stays out when the pack
+updates or is resynced.
+
+- Write each mod as `Owner-Name`, **without** the version number:
+  `MSchmoecker-VNEI`, not `MSchmoecker-VNEI-0.17.6`. Capitals don't matter.
+- Each mod must **also** be in `dependencies` (with its version, as usual).
+  A name that isn't in `dependencies` is ignored.
+- When a profile has more than one pack, a mod counts as optional only if
+  every pack that includes it marks it optional.
+
+### `server`
+
+Every field is optional; leave out the ones you don't need.
+
+| Field | What it does |
+| --- | --- |
+| `name` | Shown as the heading on the Server page. |
+| `address` | The address players join with, as `host:port` (the game port, often 2456). The app asks the server for its status on the **next port up** (2457 here), Valheim's query port, and shows whether it's online, players online, ping and the game version. That port must be reachable; most server hosts open it by default. |
+| `discord` | An invite link, shown as a Discord button. |
+| `allowed_client_mods` | Mods **not in the pack** that players may add themselves, because the server accepts them. Their own dependencies count as allowed too. A player with an extra mod that's not on this list is warned before launch. |
+| `blocked_client_mods` | Mods the server refuses. A player who has one is warned before launch. |
+
+Both lists use `Owner-Name` without a version, like `optional_dependencies`.
+A mod that's **in** the pack but that players may remove belongs in
+`optional_dependencies`, not `allowed_client_mods`.
+
+The check matches Thunderstore/Hexium package names. Servers that check
+plugins (ServerManager, for example) decide by plugin, so keep these lists in
+step with the server's own settings.
+
+### Other things the Server page shows
+
+These come from files every pack already has, so there's nothing to add:
+
+- **What's new**: the newest version's `CHANGELOG.md`.
+- **Known issues**: the part of the newest version's `README.md` under a
+  heading called `Known issues` (any heading level), up to the next heading of
+  the same level.
+- **Version check**: whether the player has the newest version of the pack.
+
+## Common mistakes
+
+- **Invalid JSON.** Every item in a list, and every key, is separated by a
+  comma, but there's **no** comma after the last one. Keys and text go in
+  straight double quotes (`"`), not curly ones. If the site rejects the
+  upload or the keys seem to be ignored, paste `manifest.json` into a JSON
+  checker such as jsonlint.com.
+- **A version number in `optional_dependencies`** or the client mod lists.
+  Use `Owner-Name` only.
+- **An optional mod missing from `dependencies`.** It has to be in both.
+- **Files inside a folder in the zip.** `manifest.json` must be at the top
+  level.
+
+## When players get the changes
+
+The app reads `optional_dependencies` and `server` when a pack version is
+downloaded, so changes reach players when they update to the new pack
+version. The changelog and known issues are read fresh each time the Server
+page opens.
+
+## Where it works
+
+Hexium keeps both keys in the packages it serves (tested). Thunderstore
+hasn't been tested yet.
