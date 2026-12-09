@@ -51,8 +51,11 @@
 
 	let installedCount = $derived(items.length);
 	let total = $derived(installedCount + available.length);
-	// the reorderable list needs a fixed height: up to 4 rows, then it scrolls
-	let listHeight = $derived(`${Math.min(installedCount, 4) * 58}px`);
+	// the reorderable list needs a fixed height: tall enough for every row
+	// (66px each, with a little slack) so it never scrolls itself and the
+	// panel has the only scroll bar
+	const ROW_HEIGHT = 66;
+	let listHeight = $derived(`${installedCount * ROW_HEIGHT + 4}px`);
 
 	async function add(mod: OptionalMod) {
 		adding = new Set(adding).add(mod.data.uuid);
