@@ -470,7 +470,7 @@
 		<!-- Modpack Edition: the manifest's optional_dependencies -->
 		<FormField
 			label="Optional mods ({optionalCount}/{packedMods.length})"
-			description="Mods players may leave out. They're still installed with the pack, but shown in their own section, where players can remove them; a removed one stays out when the pack updates. Other mod managers install them as usual."
+			description="Mods players may leave out. They're still installed with the pack, but shown in their own section, where players can remove them; a removed one stays out when the pack updates. Other mod managers install them as usual. For mods that aren't in the pack but the server accepts, use Allowed client mods below."
 		>
 			<InputField bind:value={optionalSearch} class="mt-2 w-full" placeholder="Filter mods..." />
 
@@ -540,12 +540,12 @@
 
 		<FormField
 			label="Allowed client mods"
-			description="Extra mods (not in the pack) the server accepts, one Owner-Name per line, like Azumatt-Where_You_At. Players with other extra mods are warned before launch."
+			description="Mods that aren't in the pack but that players may add themselves, because the server accepts them (a minimap or UI mod, say). One Owner-Name per line, as on Thunderstore. Players who add a mod that's not on this list are warned before launch. For a mod that's in the pack but players may remove, tick it under Optional mods instead."
 		>
 			<ResizableInputField
 				onchange={saveArgs}
 				bind:value={allowedClientMods}
-				placeholder="Azumatt-Where_You_At"
+				placeholder="Owner-ModName"
 				mono={true}
 			/>
 		</FormField>
