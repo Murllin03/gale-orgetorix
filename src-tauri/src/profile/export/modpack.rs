@@ -147,13 +147,22 @@ fn server_entry(server: &ServerArgs) -> Option<serde_json::Value> {
 }
 
 impl Profile {
+    /// Modpack Edition: modpacks in the profile are left out. Their mods are
+    /// installed too, so the new pack lists them itself and replaces the
+    /// packs instead of including them.
     pub(super) fn mods_to_pack<'a>(
         &'a self,
         args: &'a ModpackArgs,
+        thunderstore: &'a Thunderstore,
     ) -> impl Iterator<Item = &'a ModId> + 'a {
         self.thunderstore_mods()
             .filter(move |(_, enabled)| args.include_disabled || *enabled)
             .map(|(ts_mod, _)| &ts_mod.id)
+            .filter(move |id| {
+                // keep mods that can't be looked up, so the export reports them
+                !id.borrow(thunderstore)
+                    .is_ok_and(|borrowed| borrowed.package.is_modpack())
+            })
     }
 
     pub fn export_pack(
@@ -166,7 +175,7 @@ impl Profile {
         ensure!(!args.description.is_empty(), "description cannot be empty");
 
         let deps = self
-            .mods_to_pack(args)
+            .mods_to_pack(args, thunderstore)
             .map(|mod_ref| {
                 let borrowed = mod_ref.borrow(thunderstore)?;
                 Ok(borrowed.version.ident.clone())

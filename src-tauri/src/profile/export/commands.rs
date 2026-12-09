@@ -92,10 +92,18 @@ pub fn get_pack_args(app: AppHandle) -> Result<Option<ModpackInfo>> {
     let game = manager.active_game;
     let profile = manager.active_profile_mut();
 
-    let hexium_exclusive = modpack::refresh_args(profile, &app.lock_thunderstore(), game);
+    let thunderstore = app.lock_thunderstore();
+    let hexium_exclusive = modpack::refresh_args(profile, &thunderstore, game);
 
+    // modpacks aren't packed (see `Profile::mods_to_pack`), so they can't be optional
     let mods = profile
         .thunderstore_mods()
+        .filter(|(ts_mod, _)| {
+            !ts_mod
+                .id
+                .borrow(&thunderstore)
+                .is_ok_and(|borrowed| borrowed.package.is_modpack())
+        })
         .map(|(ts_mod, enabled)| PackModInfo {
             full_name: ts_mod.ident.full_name().to_owned(),
             name: ts_mod.ident.name().replace('_', " "),
@@ -141,7 +149,7 @@ pub fn export_pack(dir: PathBuf, args: ModpackArgs, app: AppHandle) -> Result<()
 
     debug!("taking snapshot of profile");
 
-    if let Err(err) = profile.take_snapshot(&args) {
+    if let Err(err) = profile.take_snapshot(&args, &thunderstore) {
         warn!("failed to take profile snapshot: {}", err);
     }
 
@@ -165,7 +173,7 @@ pub async fn upload_pack(args: ModpackArgs, app: AppHandle) -> Result<UploadSubm
         let mut data = Cursor::new(Vec::new());
         profile.export_pack(&args, &mut data, &thunderstore)?;
 
-        if let Err(err) = profile.take_snapshot(&args) {
+        if let Err(err) = profile.take_snapshot(&args, &thunderstore) {
             warn!("failed to take profile snapshot: {}", err);
         }
 
